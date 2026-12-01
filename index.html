@@ -232,9 +232,9 @@ pre,.scroll{overflow-x:auto}
       <p class="mute" style="margin:6px 0 18px">Short and clear works best, like "Team Player of the Year" or "Innovation Champion". Fields marked <span class="req">*</span> are required.</p>
       <form id="s-form" class="sbox">
         <p class="mute" id="s-closed" hidden>Category suggestions are closed.</p>
-        <label>Category name <span class="req" aria-hidden="true">*</span><div class="pillrow"><input id="s-name" required maxlength="90" autocomplete="off" placeholder="e.g. Team Player of the Year"></div></label>
+        <label><span class="lbl">Category name <span class="req" aria-hidden="true">*</span></span><div class="pillrow"><input id="s-name" required maxlength="90" autocomplete="off" placeholder="e.g. Team Player of the Year"></div></label>
         <div id="s-similar"></div>
-        <label>Description <span class="req" aria-hidden="true">*</span> <span class="mute small">(only the organisers see this)</span><textarea id="s-note" required minlength="10" maxlength="400" placeholder="What should this category recognise, and why does it matter?"></textarea></label>
+        <label><span class="lbl">Description <span class="req" aria-hidden="true">*</span> <span class="mute small">(only the organisers see this)</span></span><textarea id="s-note" required minlength="10" maxlength="400" placeholder="What should this category recognise, and why does it matter?"></textarea></label>
         <div class="row" style="justify-content:flex-end;margin-top:4px"><button type="button" id="cancel-suggest">Cancel</button><button class="pri" type="submit">Submit suggestion</button></div>
       </form>
     </div>
