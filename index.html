@@ -549,7 +549,7 @@ function start(){if(started)return;started=true;
 }
 function startNotes(){if(notesOn||!S.admin)return;notesOn=true;db.collection('notes').onSnapshot(s=>{const m={};s.docs.forEach(d=>Object.assign(m,d.data()));S.notes=m;render()},e=>{console.error(e);notesOn=false})}
 onAuthStateChanged(auth,async u=>{
-  if(!u){try{await signInAnonymously(auth)}catch(e){console.error(e);banner('Could not connect. In Firebase, turn on Anonymous sign-in (see the README).')}return}
+  if(!u){try{await signInAnonymously(auth)}catch(e){console.error(e);banner({'auth/operation-not-allowed':'Could not connect: Anonymous sign-in is turned off. In Firebase → Authentication → Sign-in method, enable Anonymous.','auth/configuration-not-found':'Could not connect: Firebase Authentication is not set up. In Firebase → Authentication, click Get started, then enable Anonymous.','auth/admin-restricted-operation':'Could not connect: Anonymous sign-in is turned off. In Firebase → Authentication → Sign-in method, enable Anonymous.','auth/network-request-failed':'Could not connect: network error. Check your connection and reload.'}[e.code]||('Could not connect to Firebase ('+(e.code||e.message||'unknown error')+'). See the README.'))}return}
   S.uid=u.uid;S.email=u.email||null;S.admin=false;
   if(u.email){try{S.admin=(await getDoc(doc(fs,'admins',u.email.toLowerCase()))).exists()}catch(e){console.error(e)}}
   start();startNotes();render();
