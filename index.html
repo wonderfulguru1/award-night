@@ -136,6 +136,17 @@ h1{font-size:clamp(22px,2.4vw,28px)!important}
 .wrap{max-width:min(1600px,96vw)}
 .mapcard{min-height:90vh;min-height:90dvh;display:flex;flex-direction:column}
 .mapcard .cloud{flex:1;min-height:0!important;align-content:center}
+
+/* suggest button + modal */
+.maphead{flex-wrap:wrap;align-items:center!important}
+#open-suggest{padding:0 20px}
+dialog#s-dialog{width:min(640px,92vw);max-height:90vh;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:#0b1611;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog#s-dialog::backdrop{background:rgba(2,6,4,.7);backdrop-filter:blur(4px)}
+dialog#s-dialog[open]{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){dialog#s-dialog[open]{animation:none}}
+.dlg{padding:clamp(20px,4vw,32px)}
+button.x{min-width:44px;padding:0;font-size:26px;line-height:1;border-color:transparent;background:transparent;color:var(--mute)}
+@media(max-width:520px){.maphead>.row{width:100%;justify-content:space-between}}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){nav a{padding:10px 11px;font-size:14px}.crest svg{width:46px;height:46px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -199,27 +210,24 @@ pre,.scroll{overflow-x:auto}
       <p class="sub">The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.</p>
     </div>
   </div>
-  <div class="tabs" role="tablist" aria-label="Views">
-    <button role="tab" id="t-map" data-tab="map" aria-selected="true" aria-controls="p-map">Word map</button>
-    <button role="tab" id="t-form" data-tab="form" aria-selected="false" aria-controls="p-form">Suggest a category</button>
-  </div>
-  <div id="p-map" role="tabpanel" aria-labelledby="t-map">
-    <div class="card mapcard"><header><h3>What everyone is suggesting</h3><span class="pill" id="s-mapcount"></span></header><p class="mute small" style="margin:-6px 0 0">Bigger words have been suggested more often. Similar suggestions are counted together.</p><div id="s-map" class="cloud"></div></div>
+  <div id="p-map">
+    <div class="card mapcard"><header class="maphead"><h3>What everyone is suggesting</h3><div class="row"><span class="pill" id="s-mapcount"></span><button class="pri" id="open-suggest" type="button">+ Suggest a category</button></div></header><p class="mute small" style="margin:-6px 0 0">Bigger words have been suggested more often. Similar suggestions are counted together.</p><div id="s-map" class="cloud"></div></div>
     <div class="card" id="s-stats" style="margin-top:16px"></div>
     <div class="card sec" id="s-notes" hidden></div>
   </div>
-  <div id="p-form" role="tabpanel" aria-labelledby="t-form" hidden>
-    <div class="card formcard">
-      <h3>Suggest a category</h3>
+  <dialog id="s-dialog" aria-labelledby="dlg-title">
+    <div class="dlg">
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 id="dlg-title">Suggest a category</h3><button class="x" id="close-suggest" type="button" aria-label="Close">×</button></div>
       <p class="mute" style="margin:6px 0 18px">Short and clear works best, like "Team Player of the Year" or "Innovation Champion".</p>
       <form id="s-form" class="sbox">
         <p class="mute" id="s-closed" hidden>Category suggestions are closed.</p>
-        <div class="pillrow"><input id="s-name" required maxlength="90" autocomplete="off" aria-label="Category name" placeholder="Type a category, e.g. Team Player of the Year"><button class="pri" type="submit">Suggest</button></div>
+        <label>Category name<div class="pillrow"><input id="s-name" required maxlength="90" autocomplete="off" placeholder="e.g. Team Player of the Year"></div></label>
         <div id="s-similar"></div>
         <label>Description <span class="mute small">(optional, only the organisers see this)</span><textarea id="s-note" maxlength="400" placeholder="What should this category recognise?"></textarea></label>
+        <div class="row" style="justify-content:flex-end;margin-top:4px"><button type="button" id="cancel-suggest">Cancel</button><button class="pri" type="submit">Submit suggestion</button></div>
       </form>
     </div>
-  </div>
+  </dialog>
 </section>
 
 <section id="v-login" hidden>
@@ -419,13 +427,12 @@ function cluster(items){const par=items.map((_,i)=>i);const f=i=>par[i]===i?i:(p
   for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++)if(sim(items[i].name,items[j].name))par[f(j)]=f(i);
   const g={};items.forEach((s,i)=>(g[f(i)]??=[]).push(s));return Object.values(g)}
 function rSug(){
-  for(const k of['map','form']){$('#p-'+k).hidden=S.tab!==k;$('#t-'+k).setAttribute('aria-selected',S.tab===k)}
   const open=phases().suggest||S.admin;$('#s-closed').hidden=open;$$('#s-form input,#s-form textarea,#s-form button').forEach(e=>e.disabled=!open);
   const live=S.suggestions.filter(s=>s.status!=='rejected');
   const ideas=cluster(live).map(g=>{const c={};g.forEach(s=>{const k=String(s.name).trim().toLowerCase();c[k]=(c[k]||{n:0,name:String(s.name).trim()});c[k].n++});return{name:Object.values(c).sort((a,b)=>b.n-a.n)[0].name,count:g.length}}).sort((a,b)=>b.count-a.count);
   const max=ideas[0]?.count||1,arr=[];ideas.forEach((x,i)=>i%2?arr.push(x):arr.unshift(x));
   $('#s-mapcount').textContent=`${ideas.length} idea${ideas.length===1?'':'s'}`;
-  $('#s-map').innerHTML=arr.length?arr.map((x,i)=>`<span class="c${i%4}" style="font-size:${(s=>`clamp(15px,${(s/6.5).toFixed(2)}vw,${s}px)`)(Math.round(18+48*Math.sqrt(x.count/max)))}" title="${x.count} suggestion${x.count===1?'':'s'}">${esc(x.name)}</span>`).join(''):'<span class="mute" style="font:16px Outfit,sans-serif">No suggestions yet. Open the “Suggest a category” tab to add the first one.</span>';
+  $('#s-map').innerHTML=arr.length?arr.map((x,i)=>`<span class="c${i%4}" style="font-size:${(s=>`clamp(15px,${(s/6.5).toFixed(2)}vw,${s}px)`)(Math.round(18+48*Math.sqrt(x.count/max)))}" title="${x.count} suggestion${x.count===1?'':'s'}">${esc(x.name)}</span>`).join(''):'<span class="mute" style="font:16px Outfit,sans-serif">No suggestions yet. Click “Suggest a category” to add the first one.</span>';
   const people=new Set(live.map(s=>s.by)).size,mine=S.suggestions.filter(s=>s.by===S.uid).length,last=[...live].sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
   $('#s-stats').innerHTML=`<div class="statrow"><div><h3>Stats</h3><div class="kv">${[[live.length,'Suggestions'],[ideas.length,'Distinct ideas'],[people,'People'],[mine,'Yours']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}</div></div>
    <div><p class="small" style="margin:0 0 6px"><b>Most suggested</b></p>${ideas.slice(0,5).map(x=>`<div class="bar"><div class="bl"><span>${esc(x.name)}</span><b>${x.count}</b></div><div class="track"><i style="width:${Math.round(x.count/max*100)}%"></i></div></div>`).join('')||'<p class="mute small">Nothing yet.</p>'}
@@ -495,13 +502,16 @@ $('#n-form').addEventListener('submit',async e=>{e.preventDefault();const catego
   if(S.nominations.some(n=>n.by===S.uid&&n.categoryId===categoryId&&nkey(n.name)===nkey(name)))return toast('You have already nominated them in this category.');
   if(await save(()=>db.collection('nominations').add({categoryId,name,reason,by:S.uid,at:now()}),'Nomination received.')){$('#n-name').value='';$('#n-reason').value=''}});
 $('#s-name').addEventListener('input',similarHint);
-$('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;render();if(S.tab==='form')$('#s-name').focus()});
-$('.tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;S.tab=S.tab==='map'?'form':'map';render();$('#t-'+S.tab).focus()});
+const dlg=$('#s-dialog');
+$('#open-suggest').addEventListener('click',()=>{dlg.showModal();$('#s-name').focus()});
+$('#close-suggest').addEventListener('click',()=>dlg.close());
+$('#cancel-suggest').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 $('#s-form').addEventListener('submit',async e=>{e.preventDefault();const name=$('#s-name').value.trim(),note=$('#s-note').value.trim();if(!name)return;
   const ref=db.collection('suggestions').doc();
   if(!await save(()=>ref.set({name,by:S.uid,at:now(),status:'open'})))return;
   if(note&&S.uid){const nr=db.doc('notes/'+S.uid);await save(async()=>{const d=await nr.get();d.exists?await nr.update({[ref.id]:note}):await nr.set({[ref.id]:note})})}
-  toast('Thank you! Your suggestion is on the map.');$('#s-name').value='';$('#s-note').value='';S.tab='map';render()});
+  toast('Thank you! Your suggestion is on the map.');$('#s-name').value='';$('#s-note').value='';dlg.close();render()});
 
 const saveCfg=()=>save(()=>db.doc('config/settings').set({title:$('#cfg-title').value.trim(),phases:{suggest:$('#cfg-suggest').checked,nominate:$('#cfg-nominate').checked,vote:$('#cfg-vote').checked},showResults:$('#cfg-results').checked}),'Settings saved.');
 $('#cfg-title').addEventListener('change',saveCfg);['suggest','nominate','vote','results'].forEach(k=>$('#cfg-'+k).addEventListener('change',saveCfg));
