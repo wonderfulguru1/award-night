@@ -233,7 +233,7 @@ pre,.scroll{overflow-x:auto}
         <p class="mute" id="s-closed" hidden>Category suggestions are closed.</p>
         <label>Category name<div class="pillrow"><input id="s-name" required maxlength="90" autocomplete="off" placeholder="e.g. Team Player of the Year"></div></label>
         <div id="s-similar"></div>
-        <label>Description <span class="mute small">(optional, only the organisers see this)</span><textarea id="s-note" maxlength="400" placeholder="What should this category recognise?"></textarea></label>
+        <label>Description <span class="mute small">(only the organisers see this)</span><textarea id="s-note" required minlength="10" maxlength="400" placeholder="What should this category recognise, and why does it matter?"></textarea></label>
         <div class="row" style="justify-content:flex-end;margin-top:4px"><button type="button" id="cancel-suggest">Cancel</button><button class="pri" type="submit">Submit suggestion</button></div>
       </form>
     </div>
@@ -517,10 +517,15 @@ $('#open-suggest').addEventListener('click',()=>{dlg.showModal();$('#s-name').fo
 $('#close-suggest').addEventListener('click',()=>dlg.close());
 $('#cancel-suggest').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-$('#s-form').addEventListener('submit',async e=>{e.preventDefault();const name=$('#s-name').value.trim(),note=$('#s-note').value.trim();if(!name)return;
-  const ref=db.collection('suggestions').doc();
-  if(!await save(()=>ref.set({name,by:S.uid,at:now(),status:'open'})))return;
-  if(note&&S.uid){const nr=db.doc('notes/'+S.uid);await save(async()=>{const d=await nr.get();d.exists?await nr.update({[ref.id]:note}):await nr.set({[ref.id]:note})})}
+$('#s-form').addEventListener('submit',async e=>{e.preventDefault();const name=$('#s-name').value.trim(),note=$('#s-note').value.trim();
+  if(!name){toast('Please enter a category name.');$('#s-name').focus();return}
+  if(note.length<10){toast('Please add a short description (at least 10 characters).');$('#s-note').focus();return}
+  if(!S.uid){toast('Still connecting. Please try again in a moment.');return}
+  const btn=e.submitter||$('#s-form [type=submit]');if(S.busy)return;S.busy=true;btn.disabled=true;
+  // Save the private description first, then the suggestion, so a suggestion never appears without its description.
+  const ref=db.collection('suggestions').doc(),nr=db.doc('notes/'+S.uid);
+  const ok=await save(async()=>{const d=await nr.get();d.exists?await nr.update({[ref.id]:note}):await nr.set({[ref.id]:note});await ref.set({name,by:S.uid,at:now(),status:'open'})});
+  S.busy=false;btn.disabled=false;if(!ok)return;
   toast('Thank you! Your suggestion is on the map.');$('#s-name').value='';$('#s-note').value='';dlg.close();render()});
 
 const saveCfg=()=>save(()=>db.doc('config/settings').set({title:$('#cfg-title').value.trim(),phases:{suggest:$('#cfg-suggest').checked,nominate:$('#cfg-nominate').checked,vote:$('#cfg-vote').checked},showResults:$('#cfg-results').checked}),'Settings saved.');
