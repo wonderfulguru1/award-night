@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Awards Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a certificate of achievement — dark, polished, celebratory
+   IDEA: the award certificate itself; the suggestion box sits where the winner's name would
+   PICTURE: a crystal trophy on a wooden base, glowing green from below
+   COLOUR and TYPE: near-black green with a soft emerald glow, white type, mint accent; Outfit 800 titles + Outfit 300/400 body
+   LAYOUT: trophy left, title and pill input right; word map and stats in glass cards below */
+:root{color-scheme:dark;--bg:#050b08;--ink:#f2f7f4;--mute:#9fb8ac;--line:rgba(255,255,255,.12);--card:rgba(255,255,255,.035);--soft:rgba(255,255,255,.07);--wine:#1f8a5f;--wine2:#5fe3a9;--gold:#e9dfb8;--goldbg:rgba(95,227,169,.1);--ok:#7ee8b5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:6px}h3{font-size:21px}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{background:var(--wine);color:#fff;padding:22px max(5vw,16px) 0}
+.crest{display:flex;gap:18px;align-items:center;max-width:1240px;margin:0 auto}
+.crest svg{width:64px;height:64px;flex:none}
+#title{font-size:clamp(30px,4.6vw,48px)}
+.sub{color:#f2d7df;margin:4px 0 0;font-size:15px}
+nav{display:flex;gap:4px;flex-wrap:wrap;max-width:1240px;margin:18px auto 0}
+nav a{color:#f6e3e8;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:700;font-size:15px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff}
+.chip.off{opacity:.55;text-decoration:line-through}
+.mute{color:var(--mute)}.small{font-size:14px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card>header{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:10px}
+.pill{font-size:13px;white-space:nowrap;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--mute);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+.stat{border-top:3px solid var(--wine2);padding-top:8px}.stat b{display:block;font:400 clamp(28px,4vw,40px)/1 Outfit,sans-serif}.stat span{color:var(--mute);font-size:14px}
+.bar{margin:10px 0}.bl{display:flex;justify-content:space-between;gap:8px;font-size:15px}.bl b{white-space:nowrap;font-weight:700;color:var(--mute)}
+.track{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:4px}.track i{display:block;height:100%;background:var(--wine2);border-radius:99px;transition:width .6s}
+.bar.lead .track i{background:var(--gold)}.bar.lead .bl span::after{content:" ★";color:var(--gold)}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}
+form,.form{display:grid;gap:12px;max-width:620px}
+label{font-weight:700;font-size:14px;display:grid;gap:5px}
+input[type=text],input:not([type]),select,textarea{font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+textarea{min-height:110px;resize:vertical}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--wine);border-color:var(--wine);color:#fff}button.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.link{border:0;background:none;padding:0 6px;min-height:32px;color:var(--wine2);text-decoration:underline}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.opts{display:grid;gap:8px;margin:10px 0}
+.opt{display:flex;gap:10px;align-items:center;text-align:left;width:100%;padding:10px 14px;font-weight:500}
+.opt::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--mute);flex:none}
+.opt[aria-checked=true]{border-color:var(--wine2);background:var(--soft)}.opt[aria-checked=true]::before{border:6px solid var(--wine2)}
+.locked{background:var(--goldbg);border-radius:10px;padding:12px 14px;margin-top:8px}
+.list{list-style:none;padding:0;margin:8px 0}.list li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--soft);color:var(--mute)}.tag.ok{color:var(--ok)}.tag.warn{color:var(--wine2)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.sec{margin-top:34px}.sec>h3{margin-bottom:10px}
+.grp{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+.grp label{display:flex;flex-direction:row;align-items:center;gap:10px;font-weight:500;min-height:40px}
+.grp input[type=checkbox]{width:20px;height:20px;accent-color:var(--wine2)}
+.sticky{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:10px}
+.hint{background:var(--goldbg);border-radius:10px;padding:10px 12px;font-size:14px}
+form.sbox{max-width:none;margin-top:14px}
+.mapgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:20px}
+.cloud{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;min-height:300px;padding:20px 4px;font-family:Outfit,system-ui,sans-serif;text-align:center}
+.cloud span{line-height:1.1;max-width:100%;overflow-wrap:anywhere;cursor:default}
+.cloud .c0{color:var(--wine2)}.cloud .c1{color:var(--gold)}.cloud .c2{color:var(--ink)}.cloud .c3{color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:6px 0 18px}
+@media(max-width:760px){.mapgrid{grid-template-columns:1fr}}
+#banner{background:var(--goldbg);padding:12px max(5vw,16px)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute)}td.n{text-align:right}
+td time{white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;transition:.25s;max-width:90vw;z-index:9}#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---- certificate theme ---- */
+body{font-weight:300;background:radial-gradient(1100px 650px at 12% -8%,#1f5f47 0%,rgba(31,95,71,0) 62%),radial-gradient(900px 600px at 105% 10%,#0e3326 0%,rgba(14,51,38,0) 60%),#050b08;background-attachment:fixed;min-height:100vh}
+b,strong,label,th{font-weight:600}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em}
+h1{font-weight:800;font-size:clamp(34px,5vw,54px);line-height:1.02}
+.hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:clamp(16px,4vw,56px);align-items:center;padding:clamp(8px,3vw,36px) 0 clamp(20px,3vw,40px)}
+.trophy{width:100%;max-height:440px;filter:drop-shadow(0 30px 40px rgba(0,0,0,.55))}
+.glow{animation:glow 4s ease-in-out infinite}@keyframes glow{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.glow{animation:none}}
+.hcopy .sub{color:var(--mute);font-size:18px;margin:14px 0 22px;max-width:56ch}
+.pillrow{display:flex;gap:8px;padding:6px;border:1px solid rgba(255,255,255,.28);border-radius:99px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.35)}
+.pillrow input{flex:1 1 auto;border:0!important;background:transparent!important;font-size:18px!important;padding:10px 16px!important;border-radius:99px!important}
+.pillrow input:focus-visible{outline:none}.pillrow:focus-within{border-color:var(--wine2)}
+input[type=text],input:not([type]),select,textarea{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.2);color:var(--ink);font-weight:400}
+textarea{border-radius:18px;min-height:84px}
+select option{background:#0b1611;color:var(--ink)}
+button{border-radius:99px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);font-weight:600}
+button.pri{background:#f2f7f4;border-color:#f2f7f4;color:#06100c}button.gold{background:var(--wine2);border-color:var(--wine2);color:#05150e}
+.card{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.1);border-radius:20px;backdrop-filter:blur(8px)}
+.pill{background:rgba(255,255,255,.08);color:var(--mute)}
+.track{background:rgba(255,255,255,.08)}.track i{background:linear-gradient(90deg,#1f8a5f,#5fe3a9)}
+.stat{border-top-color:rgba(95,227,169,.6)}.stat b{font-weight:700}
+.cloud{font-weight:700}.cloud .c0{color:#5fe3a9}.cloud .c1{color:#fff}.cloud .c2{color:#b9ecd6}.cloud .c3{color:#86ab9b}
+.hint{background:rgba(95,227,169,.1);border:1px solid rgba(95,227,169,.25)}
+.sticky{background:#07110c}
+.grp{border-color:rgba(255,255,255,.14)}
+#banner{background:rgba(95,227,169,.12);color:var(--ink)}
+@media(max-width:760px){.hero{grid-template-columns:1fr;text-align:center}.trophy{max-height:220px}.hcopy .sub{margin-inline:auto}.hcopy label{text-align:left}}
+@media(max-width:420px){.pillrow{flex-direction:column;border-radius:22px}.pillrow button{width:100%}}
+
+.hero{grid-template-columns:150px minmax(0,1fr)!important;padding:4px 0 18px!important}
+.trophy{max-height:230px!important}
+.tabs{display:flex;gap:6px;padding:5px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.04);width:max-content;max-width:100%;margin:0 0 18px}
+.tabs button{border:0;background:transparent;color:var(--mute);padding:0 22px}
+.tabs button[aria-selected=true]{background:#f2f7f4;color:#06100c}
+.mapcard .cloud{min-height:min(60vh,520px);gap:12px 28px;padding:30px 8px}
+.statrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+.statrow .kv{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
+.formcard{max-width:760px;padding:clamp(18px,3vw,32px)}
+@media(max-width:760px){.hero{grid-template-columns:1fr!important}.trophy{max-height:150px!important}.statrow{grid-template-columns:1fr}.statrow .kv{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs{margin-inline:auto}.tabs button{padding:0 14px}}
+
+/* compact header */
+.hero{grid-template-columns:96px minmax(0,1fr)!important;gap:20px!important;padding:0 0 14px!important}
+.trophy{max-height:150px!important}
+h1{font-size:clamp(26px,3.4vw,38px)!important}
+.hcopy .sub{font-size:16px!important;margin:8px 0 0!important}
+@media(max-width:760px){.hero{grid-template-columns:60px minmax(0,1fr)!important;gap:14px!important;text-align:left!important}.trophy{max-height:96px!important}.hcopy .sub{font-size:15px!important}}
+
+/* extra compact header */
+.hero{grid-template-columns:64px minmax(0,1fr)!important;gap:14px!important;padding:0 0 10px!important}
+.trophy{max-height:100px!important}
+h1{font-size:clamp(22px,2.4vw,28px)!important}
+.hcopy .sub{font-size:14px!important;margin:4px 0 0!important}
+@media(max-width:760px){.hero{grid-template-columns:44px minmax(0,1fr)!important;gap:12px!important}.trophy{max-height:70px!important}.hcopy .sub{font-size:13.5px!important}}
+
+/* word map fills ~90% of the screen */
+.wrap{max-width:min(1600px,96vw)}
+.mapcard{min-height:90vh;min-height:90dvh;display:flex;flex-direction:column}
+.mapcard .cloud{flex:1;min-height:0!important;align-content:center}
+pre,.scroll{overflow-x:auto}
+@media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){nav a{padding:10px 11px;font-size:14px}.crest svg{width:46px;height:46px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="banner" hidden></div>
+
+<main class="wrap band">
+<section id="v-dashboard">
+  <h2>Live standings</h2>
+  <p class="mute" id="d-note">Votes appear here the moment they're cast.</p>
+  <div class="stats" id="d-stats"></div>
+  <div id="d-start"></div>
+  <div class="grid" id="d-cards"></div>
+  <div class="sec"><h3>Recent activity</h3><ul class="list" id="d-activity"></ul></div>
+</section>
+
+<section id="v-vote" hidden>
+  <h2>Cast your votes</h2>
+  <p class="mute" id="vt-progress">One vote per category. Once cast, a vote is locked.</p>
+  <div class="grid" id="vt-cards"></div>
+</section>
+
+<section id="v-nominate" hidden>
+  <h2>Nominate someone</h2>
+  <div class="two">
+    <form id="n-form">
+      <p class="mute" id="n-closed" hidden>Nominations are closed.</p>
+      <label>Category<select id="n-cat" required></select></label>
+      <label>Who are you nominating?<input id="n-name" required maxlength="120" autocomplete="off"></label>
+      <label>Why do they deserve it? <span class="mute small">(optional)</span><textarea id="n-reason" maxlength="600"></textarea></label>
+      <div class="row"><button class="pri" type="submit">Submit nomination</button></div>
+    </form>
+    <div><h3>In this category</h3><div id="n-list"></div></div>
+  </div>
+</section>
+
+<section id="v-suggest" hidden>
+  <div class="hero">
+    <svg class="trophy" viewBox="0 0 200 320" aria-hidden="true">
+      <defs>
+        <linearGradient id="gl" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#bfeedd" stop-opacity=".35"/><stop offset="1" stop-color="#3fae84" stop-opacity=".12"/></linearGradient>
+        <linearGradient id="gl2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9fff6" stop-opacity=".7"/><stop offset="1" stop-color="#1f7a58" stop-opacity=".08"/></linearGradient>
+        <linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a30"/><stop offset="1" stop-color="#3a1f12"/></linearGradient>
+        <radialGradient id="gw"><stop offset="0" stop-color="#5fe3a9" stop-opacity=".45"/><stop offset="1" stop-color="#5fe3a9" stop-opacity="0"/></radialGradient>
+      </defs>
+      <ellipse class="glow" cx="100" cy="292" rx="96" ry="22" fill="url(#gw)"/>
+      <rect x="38" y="272" width="124" height="14" rx="2" fill="#151a18"/>
+      <rect x="48" y="246" width="104" height="28" rx="2" fill="url(#wd)"/><rect x="48" y="246" width="104" height="3" fill="#a06a48" opacity=".7"/>
+      <polygon points="58,246 64,150 98,104 90,246" fill="url(#gl2)" stroke="#fff" stroke-opacity=".35"/>
+      <polygon points="72,246 94,42 132,8 120,124 134,246" fill="url(#gl)" stroke="#fff" stroke-opacity=".6"/>
+      <polygon points="120,124 146,62 138,246 134,246" fill="url(#gl2)" stroke="#fff" stroke-opacity=".4"/>
+      <polyline points="94,42 106,150 102,246" fill="none" stroke="#fff" stroke-opacity=".75"/>
+      <polyline points="132,8 112,92" fill="none" stroke="#fff" stroke-opacity=".6"/>
+      <polygon points="96,60 128,22 116,100" fill="#fff" opacity=".18"/>
+    </svg>
+    <div class="hcopy">
+      <h1 id="title">ECEWS Abuja End of the Year Award</h1>
+      <p class="sub">The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.</p>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="t-map" data-tab="map" aria-selected="true" aria-controls="p-map">Word map</button>
+    <button role="tab" id="t-form" data-tab="form" aria-selected="false" aria-controls="p-form">Suggest a category</button>
+  </div>
+  <div id="p-map" role="tabpanel" aria-labelledby="t-map">
+    <div class="card mapcard"><header><h3>What everyone is suggesting</h3><span class="pill" id="s-mapcount"></span></header><p class="mute small" style="margin:-6px 0 0">Bigger words have been suggested more often. Similar suggestions are counted together.</p><div id="s-map" class="cloud"></div></div>
+    <div class="card" id="s-stats" style="margin-top:16px"></div>
+    <div class="card sec" id="s-notes" hidden></div>
+  </div>
+  <div id="p-form" role="tabpanel" aria-labelledby="t-form" hidden>
+    <div class="card formcard">
+      <h3>Suggest a category</h3>
+      <p class="mute" style="margin:6px 0 18px">Short and clear works best, like "Team Player of the Year" or "Innovation Champion".</p>
+      <form id="s-form" class="sbox">
+        <p class="mute" id="s-closed" hidden>Category suggestions are closed.</p>
+        <div class="pillrow"><input id="s-name" required maxlength="90" autocomplete="off" aria-label="Category name" placeholder="Type a category, e.g. Team Player of the Year"><button class="pri" type="submit">Suggest</button></div>
+        <div id="s-similar"></div>
+        <label>Description <span class="mute small">(optional, only the organisers see this)</span><textarea id="s-note" maxlength="400" placeholder="What should this category recognise?"></textarea></label>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="v-login" hidden>
+  <div class="card formcard" style="margin:8vh auto 0">
+    <h3>Admin sign in</h3>
+    <p class="mute" id="lg-msg" style="margin:8px 0 18px">Sign in with the Google account that has admin access.</p>
+    <div class="row"><button class="pri" id="lg-google" type="button">Sign in with Google</button><button id="lg-out" type="button" hidden>Sign out</button></div>
+    <p class="small" style="margin-top:18px"><a href="/" style="color:var(--wine2)">← Back to the suggestion page</a></p>
+  </div>
+</section>
+
+<section id="v-admin" hidden>
+  <div class="row small" style="justify-content:space-between;margin:0 0 8px"><a href="/" style="color:var(--wine2)">← Back to the suggestion page</a><span><span id="a-who" class="mute"></span> <button class="link" id="a-out" type="button">Sign out</button></span></div>
+  <h2>Admin</h2>
+  <div class="sec" style="margin-top:12px"><h3>Settings</h3>
+    <div class="form">
+      <label>Event name<input id="cfg-title" maxlength="80" placeholder="ECEWS Abuja End of the Year Award"></label>
+      <div class="row">
+        <label style="display:flex;flex-direction:row;gap:8px"><input type="checkbox" id="cfg-suggest"> Suggestions open</label>
+        <label style="display:flex;flex-direction:row;gap:8px"><input type="checkbox" id="cfg-nominate"> Nominations open</label>
+        <label style="display:flex;flex-direction:row;gap:8px"><input type="checkbox" id="cfg-vote"> Voting open</label>
+        <label style="display:flex;flex-direction:row;gap:8px"><input type="checkbox" id="cfg-results"> Show live results to everyone</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec"><h3>Review suggested categories</h3>
+    <p class="mute small">Similar suggestions are grouped together. Tick the ones that mean the same thing and merge them into one category.</p>
+    <div id="a-sugs"></div>
+    <div class="sticky row">
+      <b id="a-count">0 selected</b>
+      <select id="a-into" style="width:auto"></select>
+      <input id="a-name" placeholder="New category name" style="width:auto;flex:1 1 200px">
+      <button class="pri" id="a-merge" type="button">Merge into category</button>
+      <button id="a-reject" type="button">Reject</button>
+    </div>
+  </div>
+
+  <div class="sec two">
+    <div><h3>Categories</h3><ul class="list" id="a-cats"></ul></div>
+    <div>
+      <h3>Add a category</h3>
+      <form id="c-form"><label>Name<input id="c-name" required maxlength="90"></label><label>Description<input id="c-desc" maxlength="200"></label><div class="row"><button class="pri">Add category</button></div></form>
+      <h3 style="margin-top:22px">Rename a category</h3>
+      <form id="r-form"><label>Category<select id="r-cat" required></select></label><label>New name<input id="r-name" required maxlength="90"></label><div class="row"><button>Rename</button></div></form>
+    </div>
+  </div>
+
+  <div class="sec"><h3>Nominations from people</h3><p class="mute small">Same names are counted together. Add the ones you want on the ballot.</p><div id="a-noms"></div></div>
+
+  <div class="sec two">
+    <div>
+      <h3>Load nominees in bulk</h3>
+      <div class="form">
+        <label>Category<select id="b-cat"></select></label>
+        <label>Nominees, one per line<textarea id="b-text" placeholder="Category, Nominee name, Short note&#10;Community Champion, Ada Okafor, Runs the weekend food bank"></textarea></label>
+        <label>…or upload a CSV file<input type="file" id="b-file" accept=".csv,.txt,text/csv"></label>
+        <div class="row"><button class="pri" id="b-load" type="button">Load nominees</button></div>
+        <div id="b-result" class="small"></div>
+      </div>
+    </div>
+    <div><h3>On the ballot</h3><div id="a-ballot"></div></div>
+  </div>
+</section>
+
+<section id="v-audit" hidden>
+  <h2>Vote audit report</h2>
+  <p class="mute">Every vote cast, who cast it and when, checked against the live standings.</p>
+  <div class="stats" id="au-stats"></div>
+  <div id="au-flags"></div>
+  <div class="sec"><h3>Totals by category</h3><div class="scroll"><table id="au-sum"></table></div></div>
+  <div class="sec"><h3>Every vote</h3>
+    <div class="row" style="margin-bottom:10px">
+      <select id="au-cat" style="width:auto"></select>
+      <input id="au-q" placeholder="Search voter or nominee" style="width:auto;flex:1 1 200px">
+      <button id="au-dl" type="button" hidden>Download CSV</button>
+      <button id="au-copy" type="button">Copy CSV</button>
+    </div>
+    <table class="stack" id="au-table"></table>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAnalytics,isSupported} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,addDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged,signInAnonymously,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// Firebase web config. These values are designed to be public; access is controlled by firestore.rules.
+const firebaseConfig={
+  apiKey:"AIzaSyCzRyP-rBzUbEX2C_kwu5rPYXbz8xfwA98",
+  authDomain:"intouch-dev-269817-de0b4.firebaseapp.com",
+  projectId:"intouch-dev-269817-de0b4",
+  storageBucket:"intouch-dev-269817-de0b4.appspot.com",
+  messagingSenderId:"907465139153",
+  appId:"1:907465139153:web:7e6e252986acc260d176f0",
+  measurementId:"G-CLYRMPJ5VB"
+};
+const app=initializeApp(firebaseConfig),fs=getFirestore(app),auth=getAuth(app);
+isSupported().then(ok=>{if(ok)getAnalytics(app)}).catch(()=>{});
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={tab:'map',notes:{},cfg:{},suggestions:[],categories:[],nominations:[],nominees:[],ballots:[],uid:null,admin:false,names:{},sel:new Set(),pick:{},confirm:null,delcat:null,ready:false,busy:false};
+// Small wrapper so the app code talks to Firestore through one simple interface.
+const snapDoc=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
+const wrapDoc=r=>({id:r.id,path:r.path,get:async()=>snapDoc(await getDoc(r)),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(cb,er)=>onSnapshot(r,s=>cb(snapDoc(s)),er)});
+const db={doc:p=>wrapDoc(doc(fs,p)),collection:p=>{const c=collection(fs,p);return{doc:id=>wrapDoc(id?doc(c,id):doc(c)),add:d=>addDoc(c,d).then(wrapDoc),onSnapshot:(cb,er)=>onSnapshot(c,s=>cb({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:s.metadata}),er)}}};
+let user=null;const dl=true;
+const VIEWS=['dashboard','vote','nominate','suggest','login','admin','audit'];
+const now=()=>new Date().toISOString();
+// Sections switched on for now; add 'dashboard','vote','nominate','audit' back to bring them up later.
+const ON=new Set(['suggest','admin']);
+const adminPath=()=>/\/admin\/?$/.test(location.pathname)||location.hash==='#admin';
+const view=()=>{if(adminPath())return S.admin?'admin':'login';const h=location.hash.slice(1);return ON.has(h)&&!['admin','audit'].includes(h)?h:'suggest'};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3400)}
+function banner(m){const b=$('#banner');b.textContent=m;b.hidden=!m}
+async function save(fn,ok){try{await fn();if(ok)toast(ok);return true}catch(e){console.error(e);toast(e&&e.code==='permission-denied'?'Not allowed. If you are an admin, sign in again at /admin.':e&&e.code==='resource-exhausted'?'Too many requests. Please wait a moment.':'Could not save. Please check your connection and try again.');return false}}
+const ago=at=>{const s=(Date.now()-new Date(at))/1000;if(!(s>=0))return'';if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return new Date(at).toLocaleDateString()};
+const fmt=at=>at?new Date(at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'';
+
+const STOP=new Set('best the of a an for and in award awards most year top outstanding'.split(' '));
+const toks=s=>new Set(String(s).toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w)).map(w=>w.length>3?w.replace(/ies$/,'y').replace(/s$/,''):w));
+function sim(a,b){const A=toks(a),B=toks(b);if(!A.size||!B.size)return String(a).trim().toLowerCase()===String(b).trim().toLowerCase();let i=0;for(const x of A)if(B.has(x))i++;return i/(A.size+B.size-i)>=.5||i===Math.min(A.size,B.size)}
+const nkey=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+
+const cats=()=>[...S.categories].sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+const catName=id=>S.categories.find(c=>c.id===id)?.name;
+const nomsIn=id=>S.nominees.filter(n=>n.categoryId===id).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const phases=()=>Object.assign({suggest:true,nominate:true,vote:true},S.cfg.phases||{});
+const showRes=()=>S.cfg.showResults!==false||S.admin;
+const myBallot=()=>S.ballots.find(b=>b.id===S.uid);
+const noteOf=s=>S.notes[s.id]||s.note||'';
+const who=id=>id===S.uid?'You':(S.names[id]?.name||'Guest …'+String(id||'').slice(-4));
+function tally(){const t={};for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){t[c]??={};t[c][v.n]=(t[c][v.n]||0)+1}return t}
+function fillSelect(sel,opts){const v=sel.value;sel.innerHTML=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');if(opts.some(o=>o[0]===v))sel.value=v}
+
+async function resolveNames(){if(!user)return;const ids=new Set();S.ballots.forEach(b=>ids.add(b.id));S.suggestions.forEach(s=>s.by&&ids.add(s.by));S.nominations.forEach(n=>n.by&&ids.add(n.by));const miss=[...ids].filter(i=>!(i in S.names));if(!miss.length)return;miss.forEach(i=>S.names[i]={name:''});try{const ps=await user.profiles(miss);for(const i of miss)if(ps&&ps[i])S.names[i]=ps[i];render()}catch(e){}}
+
+function render(){
+  const v=view();VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+  $$('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
+  const t=S.cfg.title||'ECEWS Abuja End of the Year Award';$('#title').textContent=t;document.title=t;
+  const P=phases();const chips=$('#chips');if(chips)chips.innerHTML=[['suggest','Suggestions'],['nominate','Nominations'],['vote','Voting']].filter(([k])=>ON.has(k)).map(([k,l])=>`<span class="chip ${P[k]?'':'off'}">${l} ${P[k]?'open':'closed'}</span>`).join('');
+  ({login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
+}
+
+function rLogin(){
+  $('#lg-msg').textContent=S.email?`${S.email} doesn't have admin access yet. Add it to the admins list in Firebase (see the README), or sign in with another account.`:'Sign in with the Google account that has admin access.';
+  $('#lg-out').hidden=!S.email;
+}
+function rDash(){
+  const t=tally(),C=cats(),voters=S.ballots.filter(b=>Object.keys(b.votes||{}).length).length;
+  const votes=S.ballots.reduce((s,b)=>s+Object.keys(b.votes||{}).length,0);
+  $('#d-stats').innerHTML=[[C.length,'Categories'],[S.nominees.length,'Nominees'],[voters,'Voters'],[votes,'Votes cast']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#d-note').textContent=showRes()?(S.cfg.showResults===false?'Results are hidden from voters. Only admins see this breakdown.':'Votes appear here the moment they\'re cast.'):'The organiser has hidden the results until voting closes. You can still see how many votes each category has.';
+  $('#d-start').innerHTML=S.admin&&!C.length?`<div class="hint" style="margin-bottom:20px"><b>Getting started:</b> share this page with people as Contributors so they can take part. Review their category suggestions in <a href="#admin">Admin</a>, or add categories yourself. Then add nominees from their nominations or load a list in bulk.</div>`:'';
+  $('#d-cards').innerHTML=C.length?C.map(c=>{
+    const ns=nomsIn(c.id),ct=t[c.id]||{},tot=ns.reduce((s,n)=>s+(ct[n.id]||0),0),max=Math.max(0,...ns.map(n=>ct[n.id]||0));
+    const rows=!showRes()?`<p class="mute">${ns.length} nominees · results hidden</p>`:ns.length?ns.slice().sort((a,b)=>(ct[b.id]||0)-(ct[a.id]||0)).map(n=>{const x=ct[n.id]||0,p=tot?Math.round(x/tot*100):0;return`<div class="bar ${x&&x===max?'lead':''}"><div class="bl"><span>${esc(n.name)}</span><b>${x} · ${p}%</b></div><div class="track"><i style="width:${p}%"></i></div></div>`}).join(''):'<p class="mute">No nominees yet.</p>';
+    return`<article class="card"><header><h3>${esc(c.name)}</h3><span class="pill">${tot} vote${tot===1?'':'s'}</span></header>${c.description?`<p class="mute small" style="margin:-4px 0 6px">${esc(c.description)}</p>`:''}${rows}${voters?`<p class="mute small" style="margin:10px 0 0">Turnout: ${Math.round(tot/voters*100)}% of voters</p>`:''}</article>`}).join(''):`<p class="mute">No categories yet. <a href="#suggest">Suggest one</a> to get things started.</p>`;
+  const act=[];for(const b of S.ballots)for(const h of b.history||[])act.push(h);
+  act.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  $('#d-activity').innerHTML=act.slice(0,8).map(h=>`<li><span>A vote was cast in <b>${esc(catName(h.c)||'a removed category')}</b></span><span class="mute small">${ago(h.at)}</span></li>`).join('')||'<li class="mute">No votes yet.</li>';
+}
+
+function rVote(){
+  const C=cats().filter(c=>nomsIn(c.id).length),mb=myBallot(),mine=mb?.votes||{};
+  if(!phases().vote&&!S.admin){$('#vt-progress').textContent='Voting is closed.';$('#vt-cards').innerHTML='';return}
+  if(!S.uid){$('#vt-progress').textContent='Sign in to vote.';$('#vt-cards').innerHTML='';return}
+  const done=C.filter(c=>mine[c.id]).length;
+  $('#vt-progress').textContent=C.length?`You've voted in ${done} of ${C.length} categories. One vote per category; once cast, a vote is locked.${phases().vote?'':' (Voting is closed to everyone else. You can see this because you are an admin.)'}`:'There\'s nothing to vote on yet. Check back once nominees are announced.';
+  $('#vt-cards').innerHTML=C.map(c=>{
+    const ns=nomsIn(c.id),m=mine[c.id];
+    if(m){const n=S.nominees.find(x=>x.id===m.n);return`<article class="card"><header><h3>${esc(c.name)}</h3><span class="tag ok">Voted</span></header><div class="locked">Your vote: <b>${esc(n?.name||'a removed nominee')}</b><br><span class="small mute">${fmt(m.at)}</span></div></article>`}
+    const p=S.pick[c.id],pn=ns.find(n=>n.id===p);
+    return`<article class="card"><header><h3>${esc(c.name)}</h3></header><div class="opts" role="radiogroup" aria-label="${esc(c.name)}">${ns.map(n=>`<button type="button" class="opt" role="radio" aria-checked="${p===n.id}" data-c="${esc(c.id)}" data-n="${esc(n.id)}"><span>${esc(n.name)}${n.blurb?`<br><span class="small mute">${esc(n.blurb)}</span>`:''}</span></button>`).join('')}</div>
+    ${S.confirm===c.id&&pn?`<div class="row"><button class="gold" data-cast="${esc(c.id)}">Confirm vote for ${esc(pn.name)}</button><button class="link" data-cancel>Cancel</button></div>`:`<button class="pri" data-ask="${esc(c.id)}" ${p?'':'disabled'}>Cast vote</button>`}</article>`}).join('');
+}
+
+function rNom(){
+  const C=cats(),open=phases().nominate||S.admin;
+  $('#n-closed').hidden=open;$$('#n-form input,#n-form textarea,#n-form select,#n-form button').forEach(e=>e.disabled=!open||!C.length);
+  fillSelect($('#n-cat'),C.length?C.map(c=>[c.id,c.name]):[['','No categories yet']]);
+  const cid=$('#n-cat').value;if(!cid){$('#n-list').innerHTML='<p class="mute">Categories will appear here once the organiser approves them.</p>';return}
+  const ballot=nomsIn(cid),g={};
+  for(const n of S.nominations.filter(n=>n.categoryId===cid)){const k=nkey(n.name);(g[k]??={name:n.name,count:0,mine:false}).count++;if(n.by===S.uid)g[k].mine=true}
+  const gs=Object.values(g).sort((a,b)=>b.count-a.count);
+  $('#n-list').innerHTML=(ballot.length?`<p class="small"><b>On the ballot:</b> ${ballot.map(n=>esc(n.name)).join(', ')}</p>`:'')+
+   (gs.length?`<ul class="list">${gs.map(x=>`<li><span>${esc(x.name)} ${x.mine?'<span class="tag ok">You nominated</span>':''}</span><span class="row"><span class="mute small">${x.count} nomination${x.count===1?'':'s'}</span>${x.mine?'':`<button class="link" data-fill="${esc(x.name)}">Nominate too</button>`}</span></li>`).join('')}</ul>`:'<p class="mute">No nominations in this category yet. Be the first.</p>');
+}
+
+function cluster(items){const par=items.map((_,i)=>i);const f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++)if(sim(items[i].name,items[j].name))par[f(j)]=f(i);
+  const g={};items.forEach((s,i)=>(g[f(i)]??=[]).push(s));return Object.values(g)}
+function rSug(){
+  for(const k of['map','form']){$('#p-'+k).hidden=S.tab!==k;$('#t-'+k).setAttribute('aria-selected',S.tab===k)}
+  const open=phases().suggest||S.admin;$('#s-closed').hidden=open;$$('#s-form input,#s-form textarea,#s-form button').forEach(e=>e.disabled=!open);
+  const live=S.suggestions.filter(s=>s.status!=='rejected');
+  const ideas=cluster(live).map(g=>{const c={};g.forEach(s=>{const k=String(s.name).trim().toLowerCase();c[k]=(c[k]||{n:0,name:String(s.name).trim()});c[k].n++});return{name:Object.values(c).sort((a,b)=>b.n-a.n)[0].name,count:g.length}}).sort((a,b)=>b.count-a.count);
+  const max=ideas[0]?.count||1,arr=[];ideas.forEach((x,i)=>i%2?arr.push(x):arr.unshift(x));
+  $('#s-mapcount').textContent=`${ideas.length} idea${ideas.length===1?'':'s'}`;
+  $('#s-map').innerHTML=arr.length?arr.map((x,i)=>`<span class="c${i%4}" style="font-size:${(s=>`clamp(15px,${(s/6.5).toFixed(2)}vw,${s}px)`)(Math.round(18+48*Math.sqrt(x.count/max)))}" title="${x.count} suggestion${x.count===1?'':'s'}">${esc(x.name)}</span>`).join(''):'<span class="mute" style="font:16px Outfit,sans-serif">No suggestions yet. Open the “Suggest a category” tab to add the first one.</span>';
+  const people=new Set(live.map(s=>s.by)).size,mine=S.suggestions.filter(s=>s.by===S.uid).length,last=[...live].sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  $('#s-stats').innerHTML=`<div class="statrow"><div><h3>Stats</h3><div class="kv">${[[live.length,'Suggestions'],[ideas.length,'Distinct ideas'],[people,'People'],[mine,'Yours']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}</div></div>
+   <div><p class="small" style="margin:0 0 6px"><b>Most suggested</b></p>${ideas.slice(0,5).map(x=>`<div class="bar"><div class="bl"><span>${esc(x.name)}</span><b>${x.count}</b></div><div class="track"><i style="width:${Math.round(x.count/max*100)}%"></i></div></div>`).join('')||'<p class="mute small">Nothing yet.</p>'}
+   ${last?`<p class="mute small" style="margin:14px 0 0">Last suggestion ${ago(last.at)}</p>`:''}</div></div>`;
+  const withNote=[...live].filter(s=>noteOf(s)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  $('#s-notes').hidden=!S.admin;
+  if(S.admin)$('#s-notes').innerHTML=`<header><h3>Descriptions</h3><span class="pill">Only admins see this</span></header><ul class="list">${withNote.map(s=>`<li><span><b>${esc(s.name)}</b><br><span class="small">${esc(noteOf(s))}</span></span><span class="small mute">${esc(who(s.by))} · ${ago(s.at)}</span></li>`).join('')||'<li class="mute">No descriptions yet.</li>'}</ul>`;
+  similarHint();
+}
+function similarHint(){const q=$('#s-name').value.trim();if(q.length<3){$('#s-similar').innerHTML='';return}
+  const hit=[...cats().map(c=>c.name),...S.suggestions.filter(s=>s.status==='open').map(s=>s.name)].filter(n=>sim(n,q));const u=[...new Set(hit)].slice(0,4);
+  $('#s-similar').innerHTML=u.length?`<div class="hint">Similar already exists: ${u.map(esc).join(', ')}. You can still send yours, and the organiser may merge them.</div>`:''}
+
+function groups(){const items=S.suggestions.filter(s=>s.status==='open').sort((a,b)=>String(a.at).localeCompare(String(b.at)));const par=items.map((_,i)=>i);const f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++)if(sim(items[i].name,items[j].name))par[f(j)]=f(i);
+  const g={};items.forEach((s,i)=>(g[f(i)]??=[]).push(s));return Object.values(g).sort((a,b)=>b.length-a.length)}
+
+function rAdmin(){
+  $('#a-who').textContent=S.email||'';
+  const C=cats(),P=phases(),t=tally();
+  if(document.activeElement!==$('#cfg-title'))$('#cfg-title').value=S.cfg.title||'';
+  $('#cfg-suggest').checked=P.suggest;$('#cfg-nominate').checked=P.nominate;$('#cfg-vote').checked=P.vote;$('#cfg-results').checked=S.cfg.showResults!==false;
+  const G=groups();const valid=new Set(G.flat().map(s=>s.id));for(const id of[...S.sel])if(!valid.has(id))S.sel.delete(id);
+  $('#a-sugs').innerHTML=G.length?G.map(g=>{const ex=C.find(c=>g.some(s=>sim(s.name,c.name)));return`<div class="grp">${g.length>1?`<div class="row" style="justify-content:space-between"><b class="small">${g.length} similar suggestions</b><button class="link" data-selgrp="${esc(g.map(s=>s.id).join(','))}">Select all</button></div>`:''}${ex?`<p class="small mute" style="margin:4px 0">Looks like the existing category <b>${esc(ex.name)}</b></p>`:''}${g.map(s=>`<label><input type="checkbox" data-sel="${esc(s.id)}" ${S.sel.has(s.id)?'checked':''}><span><b>${esc(s.name)}</b>${noteOf(s)?` <span class="mute small">— ${esc(noteOf(s))}</span>`:''}<br><span class="small mute">${esc(who(s.by))} · ${ago(s.at)}</span></span></label>`).join('')}</div>`}).join(''):'<p class="mute">No suggestions waiting.</p>';
+  $('#a-count').textContent=S.sel.size+' selected';
+  const first=S.suggestions.find(s=>S.sel.has(s.id));$('#a-name').placeholder=first?first.name:'New category name';
+  fillSelect($('#a-into'),[['new','Into a new category'],...C.map(c=>[c.id,'Into: '+c.name])]);$('#a-name').hidden=$('#a-into').value!=='new';
+  $('#a-cats').innerHTML=C.map(c=>{const n=nomsIn(c.id).length,v=Object.values(t[c.id]||{}).reduce((a,b)=>a+b,0);return`<li><span><b>${esc(c.name)}</b><br><span class="small mute">${n} nominee${n===1?'':'s'} · ${v} vote${v===1?'':'s'}</span></span>${S.delcat===c.id?`<span class="row"><button class="link" data-delcat2="${esc(c.id)}">Delete it and its nominees</button><button class="link" data-cancel>Keep</button></span>`:`<button class="link" data-delcat="${esc(c.id)}">Delete</button>`}</li>`}).join('')||'<li class="mute">No categories yet.</li>';
+  fillSelect($('#r-cat'),C.map(c=>[c.id,c.name]));
+  fillSelect($('#b-cat'),[['','Use the category named on each line'],...C.map(c=>[c.id,'All into: '+c.name])]);
+  const byC={};for(const n of S.nominations){const k=nkey(n.name);((byC[n.categoryId]??={})[k]??={name:n.name,count:0,reasons:[]}).count++;if(n.reason)byC[n.categoryId][k].reasons.push(n.reason)}
+  $('#a-noms').innerHTML=C.filter(c=>byC[c.id]).map(c=>`<div class="card" style="margin-bottom:12px"><h3>${esc(c.name)}</h3><ul class="list">${Object.entries(byC[c.id]).sort((a,b)=>b[1].count-a[1].count).map(([k,x])=>{const on=S.nominees.some(n=>n.categoryId===c.id&&nkey(n.name)===k);return`<li><span><b>${esc(x.name)}</b> <span class="mute small">${x.count} nomination${x.count===1?'':'s'}</span>${x.reasons.slice(0,2).map(r=>`<br><span class="small mute">“${esc(r)}”</span>`).join('')}</span>${on?'<span class="tag ok">On ballot</span>':`<button data-addnom="${esc(c.id)}|${esc(k)}">Add to ballot</button>`}</li>`}).join('')}</ul></div>`).join('')||'<p class="mute">No nominations yet.</p>';
+  $('#a-ballot').innerHTML=C.map(c=>{const ns=nomsIn(c.id);return`<p style="margin:12px 0 2px"><b>${esc(c.name)}</b></p><ul class="list">${ns.map(n=>`<li><span>${esc(n.name)}</span><button class="link" data-delnom="${esc(n.id)}">Remove</button></li>`).join('')||'<li class="mute small">No nominees.</li>'}</ul>`}).join('')||'<p class="mute">Add categories first.</p>';
+}
+
+function auditRows(){const rows=[];for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){const cat=S.categories.find(x=>x.id===c),nom=S.nominees.find(x=>x.id===v.n&&x.categoryId===c);rows.push({at:v.at,voter:b.id,who:who(b.id),cat:cat?.name||'(removed category)',cid:c,nom:nom?.name||'(removed nominee)',ok:!!(cat&&nom)})}return rows.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
+function rAudit(){
+  const rows=auditRows(),voters=new Set(rows.map(r=>r.voter)).size,voids=rows.filter(r=>!r.ok).length;
+  const odd=S.ballots.filter(b=>(b.history||[]).length!==Object.keys(b.votes||{}).length);
+  $('#au-stats').innerHTML=[[rows.length,'Votes recorded'],[rows.length-voids,'Counted'],[voids,'Void'],[voters,'Voters']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  const flags=[];if(voids)flags.push(`${voids} vote${voids===1?' is':'s are'} for a nominee or category that has since been removed. ${voids===1?'It is':'They are'} listed below but not counted.`);
+  if(odd.length)flags.push(`${odd.length} ballot${odd.length===1?'':'s'} where the vote history doesn't match the votes held: ${odd.map(b=>esc(who(b.id))).join(', ')}. This can mean the ballot was changed outside this page.`);
+  $('#au-flags').innerHTML=flags.length?flags.map(f=>`<div class="hint" style="margin-bottom:8px">⚠ ${f}</div>`).join(''):(rows.length?'<div class="hint">✓ All ballots check out: one vote per person per category, every vote has a matching history entry, and the totals match the standings.</div>':'');
+  const t=tally();
+  $('#au-sum').innerHTML=`<thead><tr><th>Category</th><th>Nominee</th><th class="n">Votes</th><th class="n">Share</th></tr></thead><tbody>${cats().map(c=>{const ns=nomsIn(c.id),ct=t[c.id]||{},tot=ns.reduce((s,n)=>s+(ct[n.id]||0),0);return ns.sort((a,b)=>(ct[b.id]||0)-(ct[a.id]||0)).map((n,i)=>`<tr><td>${i?'':`<b>${esc(c.name)}</b>`}</td><td>${esc(n.name)}</td><td class="n">${ct[n.id]||0}</td><td class="n">${tot?Math.round((ct[n.id]||0)/tot*100):0}%</td></tr>`).join('')}).join('')}</tbody>`;
+  fillSelect($('#au-cat'),[['','All categories'],...cats().map(c=>[c.id,c.name])]);
+  const fc=$('#au-cat').value,q=$('#au-q').value.trim().toLowerCase();
+  const shown=rows.filter(r=>(!fc||r.cid===fc)&&(!q||(r.who+' '+r.nom).toLowerCase().includes(q)));
+  $('#au-table').innerHTML=`<thead><tr><th>Time</th><th>Voter</th><th>Category</th><th>Voted for</th><th>Status</th></tr></thead><tbody>${shown.map(r=>`<tr><td><time>${esc(fmt(r.at))}</time></td><td>${esc(r.who)}<br><span class="small mute">ID …${esc(String(r.voter).slice(-6))}</span></td><td>${esc(r.cat)}</td><td>${esc(r.nom)}</td><td>${r.ok?'<span class="tag ok">Counted</span>':'<span class="tag warn">Void</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">No votes match.</td></tr>'}</tbody>`;
+  $('#au-dl').hidden=!dl;
+}
+const csv=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return[['Time (ISO)','Voter','Voter ID','Category','Voted for','Status'].map(q).join(','),...auditRows().map(r=>[r.at,r.who,r.voter,r.cat,r.nom,r.ok?'Counted':'Void'].map(q).join(','))].join('\n')};
+
+function parseLine(l){const d=l.includes('\t')?'\t':',',out=[];let cur='',inq=false;for(let i=0;i<l.length;i++){const ch=l[i];if(inq){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++}else if(ch==='"')inq=false;else cur+=ch}else if(ch==='"')inq=true;else if(ch===d){out.push(cur.trim());cur=''}else cur+=ch}out.push(cur.trim());return out}
+
+// ---- events ----
+addEventListener('hashchange',render);
+$('#v-vote').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.n){S.pick[b.dataset.c]=b.dataset.n;S.confirm=null;render()}
+  else if(b.dataset.ask){S.confirm=b.dataset.ask;render()}
+  else if('cancel'in b.dataset){S.confirm=null;render()}
+  else if(b.dataset.cast){const c=b.dataset.cast,n=S.pick[c],mb=myBallot();if(S.busy||!n||mb?.votes?.[c])return;S.busy=true;b.disabled=true;const at=now();
+    const ok=await save(()=>db.doc('ballots/'+S.uid).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at}),'Vote cast. Thank you!');S.busy=false;if(ok)S.confirm=null;render()}});
+$('#n-cat').addEventListener('change',render);
+$('#n-list').addEventListener('click',e=>{const b=e.target.closest('[data-fill]');if(b){$('#n-name').value=b.dataset.fill;$('#n-reason').focus()}});
+$('#n-form').addEventListener('submit',async e=>{e.preventDefault();const categoryId=$('#n-cat').value,name=$('#n-name').value.trim(),reason=$('#n-reason').value.trim();if(!categoryId||!name)return;
+  if(S.nominations.some(n=>n.by===S.uid&&n.categoryId===categoryId&&nkey(n.name)===nkey(name)))return toast('You have already nominated them in this category.');
+  if(await save(()=>db.collection('nominations').add({categoryId,name,reason,by:S.uid,at:now()}),'Nomination received.')){$('#n-name').value='';$('#n-reason').value=''}});
+$('#s-name').addEventListener('input',similarHint);
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;render();if(S.tab==='form')$('#s-name').focus()});
+$('.tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;S.tab=S.tab==='map'?'form':'map';render();$('#t-'+S.tab).focus()});
+$('#s-form').addEventListener('submit',async e=>{e.preventDefault();const name=$('#s-name').value.trim(),note=$('#s-note').value.trim();if(!name)return;
+  const ref=db.collection('suggestions').doc();
+  if(!await save(()=>ref.set({name,by:S.uid,at:now(),status:'open'})))return;
+  if(note&&S.uid){const nr=db.doc('notes/'+S.uid);await save(async()=>{const d=await nr.get();d.exists?await nr.update({[ref.id]:note}):await nr.set({[ref.id]:note})})}
+  toast('Thank you! Your suggestion is on the map.');$('#s-name').value='';$('#s-note').value='';S.tab='map';render()});
+
+const saveCfg=()=>save(()=>db.doc('config/settings').set({title:$('#cfg-title').value.trim(),phases:{suggest:$('#cfg-suggest').checked,nominate:$('#cfg-nominate').checked,vote:$('#cfg-vote').checked},showResults:$('#cfg-results').checked}),'Settings saved.');
+$('#cfg-title').addEventListener('change',saveCfg);['suggest','nominate','vote','results'].forEach(k=>$('#cfg-'+k).addEventListener('change',saveCfg));
+$('#a-into').addEventListener('change',()=>{$('#a-name').hidden=$('#a-into').value!=='new'});
+$('#v-admin').addEventListener('change',e=>{const c=e.target.closest('[data-sel]');if(!c)return;c.checked?S.sel.add(c.dataset.sel):S.sel.delete(c.dataset.sel);render()});
+$('#v-admin').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.selgrp){d.selgrp.split(',').forEach(i=>S.sel.add(i));render()}
+  else if(d.delcat){S.delcat=d.delcat;render()}
+  else if('cancel'in d){S.delcat=null;render()}
+  else if(d.delcat2){const id=d.delcat2;S.delcat=null;await save(async()=>{await Promise.all(nomsIn(id).map(n=>db.doc('nominees/'+n.id).delete()));await db.doc('categories/'+id).delete()},'Category deleted.')}
+  else if(d.delnom){await save(()=>db.doc('nominees/'+d.delnom).delete(),'Nominee removed.')}
+  else if(d.addnom){const[cid,k]=d.addnom.split('|');const ns=S.nominations.filter(n=>n.categoryId===cid&&nkey(n.name)===k);if(!ns.length)return;
+    await save(()=>db.collection('nominees').add({categoryId:cid,name:ns[0].name.trim(),blurb:(ns.find(n=>n.reason)?.reason||'').slice(0,140),at:now(),source:'nominated',nominations:ns.length}),`${ns[0].name} added to the ballot.`)}});
+$('#a-merge').addEventListener('click',async()=>{const items=S.suggestions.filter(s=>S.sel.has(s.id));if(!items.length)return toast('Tick one or more suggestions first.');
+  let into=$('#a-into').value,label=catName(into);
+  if(into==='new'){label=$('#a-name').value.trim()||items[0].name;const ref=db.collection('categories').doc();if(!await save(()=>ref.set({name:label,description:noteOf(items.find(i=>noteOf(i))||{}),at:now(),from:items.map(i=>i.name)})))return;into=ref.id}
+  if(await save(()=>Promise.all(items.map(s=>db.doc('suggestions/'+s.id).update({status:'merged',categoryId:into}))),`Merged ${items.length} suggestion${items.length===1?'':'s'} into “${label}”.`)){S.sel.clear();$('#a-name').value='';render()}});
+$('#a-reject').addEventListener('click',async()=>{const ids=[...S.sel];if(!ids.length)return toast('Tick one or more suggestions first.');
+  if(await save(()=>Promise.all(ids.map(id=>db.doc('suggestions/'+id).update({status:'rejected'}))),`${ids.length} rejected.`)){S.sel.clear();render()}});
+$('#c-form').addEventListener('submit',async e=>{e.preventDefault();const name=$('#c-name').value.trim();if(!name)return;if(S.categories.some(c=>nkey(c.name)===nkey(name)))return toast('That category already exists.');
+  if(await save(()=>db.collection('categories').add({name,description:$('#c-desc').value.trim(),at:now(),from:[]}),'Category added.')){$('#c-name').value='';$('#c-desc').value=''}});
+$('#r-form').addEventListener('submit',async e=>{e.preventDefault();const id=$('#r-cat').value,name=$('#r-name').value.trim();if(!id||!name)return;if(await save(()=>db.doc('categories/'+id).update({name}),'Renamed.'))$('#r-name').value=''});
+$('#b-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#b-text').value=(await f.text()).trim();e.target.value='';toast('File loaded. Check the list, then press Load nominees.')});
+$('#b-load').addEventListener('click',async()=>{const fixed=$('#b-cat').value,lines=$('#b-text').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),add=[],skip=[];
+  lines.forEach((l,i)=>{const f=parseLine(l);if(i===0&&/^(category|name|nominee)$/i.test(f[0]))return;let cid,nm,bl;
+    if(fixed){cid=fixed;nm=f[0];bl=f[1]}else{const c=S.categories.find(c=>nkey(c.name)===nkey(f[0]||''));if(!c){skip.push(`Line ${i+1}: no category called “${f[0]}”`);return}cid=c.id;nm=f[1];bl=f[2]}
+    if(!nm){skip.push(`Line ${i+1}: no nominee name`);return}
+    if(S.nominees.some(n=>n.categoryId===cid&&nkey(n.name)===nkey(nm))||add.some(n=>n.categoryId===cid&&nkey(n.name)===nkey(nm))){skip.push(`Line ${i+1}: “${nm}” is already on the ballot`);return}
+    add.push({categoryId:cid,name:nm,blurb:bl||'',at:now(),source:'bulk'})});
+  if(!add.length){$('#b-result').innerHTML=`<p>Nothing to load.</p>${skip.map(s=>`<div class="mute">${esc(s)}</div>`).join('')}`;return}
+  $('#b-load').disabled=true;let n=0;const ok=await save(async()=>{for(let i=0;i<add.length;i+=10){await Promise.all(add.slice(i,i+10).map(x=>db.collection('nominees').add(x)));n=Math.min(add.length,i+10)}});$('#b-load').disabled=false;
+  $('#b-result').innerHTML=`<p class="tag ok">${n} nominee${n===1?'':'s'} loaded</p>${skip.map(s=>`<div class="mute">${esc(s)}</div>`).join('')}`;if(ok)$('#b-text').value=''});
+$('#au-cat').addEventListener('change',render);$('#au-q').addEventListener('input',render);
+$('#au-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());toast('Audit CSV copied.')}catch(e){toast('Copy was blocked by the browser.')}});
+$('#au-dl').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='vote-audit-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
+
+// ---- start ----
+render();
+let started=false,notesOn=false;
+function start(){if(started)return;started=true;
+  const tm=setTimeout(()=>{if(!S.ready)banner('Still connecting… the data may not be reachable yet.')},10000);
+  for(const name of['suggestions','categories','nominations','nominees','ballots'])
+    db.collection(name).onSnapshot(s=>{S[name]=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;clearTimeout(tm);banner('');render()},e=>{console.error(e);clearTimeout(tm);banner('Could not load the data. Check that Firestore is set up and the rules are published (see the README).')});
+  db.doc('config/settings').onSnapshot(d=>{S.cfg=d.exists?d.data():{};render()},e=>console.error(e));
+}
+function startNotes(){if(notesOn||!S.admin)return;notesOn=true;db.collection('notes').onSnapshot(s=>{const m={};s.docs.forEach(d=>Object.assign(m,d.data()));S.notes=m;render()},e=>{console.error(e);notesOn=false})}
+onAuthStateChanged(auth,async u=>{
+  if(!u){try{await signInAnonymously(auth)}catch(e){console.error(e);banner('Could not connect. In Firebase, turn on Anonymous sign-in (see the README).')}return}
+  S.uid=u.uid;S.email=u.email||null;S.admin=false;
+  if(u.email){try{S.admin=(await getDoc(doc(fs,'admins',u.email.toLowerCase()))).exists()}catch(e){console.error(e)}}
+  start();startNotes();render();
+});
+$('#lg-google').addEventListener('click',async()=>{const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))await signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')toast('Sign-in failed ('+(e.code||'unknown error')+').')}});
+const out=async()=>{await signOut(auth);location.href='/'};
+$('#lg-out').addEventListener('click',out);$('#a-out').addEventListener('click',out);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(email()));
+    }
+
+    // Admin list: one document per admin, the document ID is their Google email in lowercase.
+    // Add admins in the Firebase console. Nobody can add themselves from the website.
+    match /admins/{adminEmail} {
+      allow read: if signedIn() && request.auth.token.email != null && email() == adminEmail;
+      allow write: if false;
+    }
+
+    // Event settings, official categories and the ballot: everyone reads, admins write.
+    match /config/{id}     { allow read: if true; allow write: if isAdmin(); }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /nominees/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    // Category suggestions: anyone signed in (including anonymous visitors) can add one in their own name.
+    match /suggestions/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 90;
+      allow update, delete: if isAdmin();
+    }
+
+    // Private descriptions: only the person who wrote them and admins can read them.
+    match /notes/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Nominations (for later): anyone signed in can add one in their own name.
+    match /nominations/{id} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Ballots (for later): one document per voter, only that voter can write it, nobody can delete it.
+    match /ballots/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+  }
+}
