@@ -400,7 +400,7 @@ pre,.scroll{overflow-x:auto}
   <h2>Admin</h2>
   <div class="sec" style="margin-top:12px"><h3>Settings</h3>
     <div class="form">
-      <label>Event name<input id="cfg-title" maxlength="80" placeholder="ECEWS Abuja End of the Year Award"></label>
+      <label>Event name<input id="cfg-title" name="event-title" type="text" maxlength="80" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="ECEWS Abuja End of the Year Award"></label>
       <div class="row">
         <label style="display:flex;flex-direction:row;gap:8px"><input type="checkbox" id="cfg-suggest"> Suggestions open</label>
         <label style="display:flex;flex-direction:row;gap:8px"><input type="checkbox" id="cfg-nominate"> Nominations open</label>
@@ -554,7 +554,7 @@ async function resolveNames(){if(!user)return;const ids=new Set();S.ballots.forE
 function render(){
   const v=view();VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
   $$('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
-  const t=S.cfg.title||'ECEWS Abuja End of the Year Award';$('#title').textContent=t;document.title=t;
+  const DEFAULT_TITLE='ECEWS Abuja End of the Year Award',ct=String(S.cfg.title||'').trim(),t=ct&&!ct.includes('@')?ct:DEFAULT_TITLE;$('#title').textContent=t;document.title=t;
   $('#hero').hidden=!['vote','nominate','suggest','login'].includes(v);
   $('#hero-sub').textContent=v==='login'?"Organisers only. Sign in to manage the awards and see the results.":v==='vote'?"The stage is set and the envelopes are waiting. Choose one colleague for each award and help crown this year's winners.":v==='suggest'?"The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.":"The categories are set and the stage is ready. Now tell us who deserves the spotlight. Nominate the colleagues who made this year unforgettable.";
   const P=phases();const chips=$('#chips');if(chips)chips.innerHTML=[['suggest','Suggestions'],['nominate','Nominations'],['vote','Voting']].filter(([k])=>ON.has(k)).map(([k,l])=>`<span class="chip ${P[k]?'':'off'}">${l} ${P[k]?'open':'closed'}</span>`).join('');
@@ -762,7 +762,7 @@ $('#s-form').addEventListener('submit',async e=>{e.preventDefault();const name=$
   S.busy=false;btn.disabled=false;if(!ok)return;
   toast('Thank you! Your suggestion is on the map.');$('#s-name').value='';$('#s-note').value='';dlg.close();render()});
 
-const saveCfg=()=>save(()=>db.doc('config/settings').set({title:$('#cfg-title').value.trim(),phases:{suggest:$('#cfg-suggest').checked,nominate:$('#cfg-nominate').checked,vote:$('#cfg-vote').checked},showResults:$('#cfg-results').checked}),'Settings saved.');
+const saveCfg=()=>{const tv=$('#cfg-title').value.trim();if(tv.includes('@')){$('#cfg-title').value='';toast('The event name cannot be an email address.')}return save(()=>db.doc('config/settings').set({title:tv.includes('@')?'':tv,phases:{suggest:$('#cfg-suggest').checked,nominate:$('#cfg-nominate').checked,vote:$('#cfg-vote').checked},showResults:$('#cfg-results').checked}),'Settings saved.')};
 $('#cfg-title').addEventListener('change',saveCfg);['suggest','nominate','vote','results'].forEach(k=>$('#cfg-'+k).addEventListener('change',saveCfg));
 $('#a-into').addEventListener('change',()=>{$('#a-name').hidden=$('#a-into').value!=='new'});
 $('#v-admin').addEventListener('change',e=>{const c=e.target.closest('[data-sel]');if(!c)return;c.checked?S.sel.add(c.dataset.sel):S.sel.delete(c.dataset.sel);render()});
