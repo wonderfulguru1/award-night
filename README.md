@@ -1,9 +1,14 @@
 # ECEWS Abuja End of the Year Award
 
-A single-page site for collecting award category suggestions, with a live word map. Data is stored in Firebase (Firestore) and the site is hosted on Vercel.
+The ECEWS Abuja End of the Year Award site. Data is stored in Firebase (Firestore) and the site is hosted on Vercel.
 
-- `/` — the public page: word map and "Suggest a category" tab
-- `/admin` — the admin page (Google sign-in, admins only)
+- `/` — the landing page: nominate colleagues in each of the 19 award categories
+- `/suggest` — the category suggestion page with the word map (hidden: not linked from the landing page)
+- `/admin` — the admin page (Google sign-in, admins only): review suggestions, see all nominations, download them as CSV
+
+## Changing the award categories
+
+The categories live in `index.html`, in the `AWARDS` list near the top of the script. Each one has an `id` (keep it unchanged once nominations start), a `name` and a `desc`.
 
 ## Files
 
@@ -51,4 +56,5 @@ Authentication → Settings → **Authorized domains** → Add domain → add yo
 
 - **The Firebase keys in `index.html` are meant to be public.** Firebase web config isn't a secret; the security rules are what protect the data. For extra safety, restrict the API key to your domains in Google Cloud Console → APIs & Services → Credentials.
 - **Visitors are anonymous.** Each browser gets its own anonymous ID, so the admin page shows suggesters as "Guest …1234". That's fine for suggestions; when voting is switched on later, consider requiring Google sign-in so people can't vote again from another browser.
+- **After changing `firestore.rules`, publish it again** in Firebase → Firestore Database → Rules, or the change won't take effect.
 - **Bringing back the other sections later:** in `index.html`, find `const ON=new Set(['suggest','admin']);` and add `'dashboard'`, `'nominate'`, `'vote'` or `'audit'`.

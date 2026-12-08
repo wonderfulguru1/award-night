@@ -41,10 +41,18 @@ service cloud.firestore {
       allow write: if signedIn() && request.auth.uid == uid;
     }
 
-    // Nominations (for later): anyone signed in can add one in their own name.
+    // Nominations: one per person per category. The document ID is "<user id>_<category id>",
+    // so each person can only create or change their own nomination for each category.
     match /nominations/{id} {
       allow read: if true;
-      allow create: if signedIn() && request.resource.data.by == request.auth.uid;
+      allow create, update: if signedIn()
+        && id == request.auth.uid + '_' + request.resource.data.categoryId
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.categoryId is string
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && (!('reason' in request.resource.data) || (request.resource.data.reason is string && request.resource.data.reason.size() <= 600));
       allow update, delete: if isAdmin();
     }
 
