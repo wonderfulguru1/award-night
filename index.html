@@ -311,6 +311,15 @@ dialog.vmodal{width:min(1880px,98vw)!important}
 .dtable td.emails{display:flex;flex-wrap:wrap;gap:6px}
 .dtable td.emails span{padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.07);font-size:13px}
 @media(max-width:600px){.dtable td.emails{display:flow-root}.dtable td.emails span{display:inline-block;margin:2px 4px 2px 0}}
+
+/* admin menu */
+.anav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 24px;padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:99px;background:rgba(255,255,255,.04)}
+.atabs{display:flex;gap:6px}
+.atabs a{display:inline-flex;align-items:center;min-height:42px;padding:0 22px;border-radius:99px;color:var(--mute);font-weight:700;text-decoration:none}
+.atabs a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.atabs a[aria-current=page]{background:#f2f7f4;color:#06100c}
+.aright{display:flex;align-items:center;gap:14px;padding-right:10px;flex-wrap:wrap}
+@media(max-width:600px){.anav{border-radius:20px}.atabs{width:100%}.atabs a{flex:1;justify-content:center}.aright{width:100%;justify-content:space-between;padding:0 6px}}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -322,6 +331,10 @@ pre,.scroll{overflow-x:auto}
 <div id="banner" hidden></div>
 
 <main class="wrap band">
+<nav class="anav" id="anav" aria-label="Admin menu" hidden>
+  <div class="atabs"><a href="/admin/dashboard" data-tab="vdash">Vote page</a><a href="/admin" data-tab="admin">Settings</a></div>
+  <div class="aright"><a href="/" class="small" style="color:var(--wine2)">Open voting site ↗</a><span class="mute small" id="a-who"></span><button class="link" id="a-out" type="button">Sign out</button></div>
+</nav>
   <div class="hero" id="hero">
     <svg class="trophy" viewBox="0 0 200 320" aria-hidden="true">
       <defs>
@@ -463,9 +476,9 @@ pre,.scroll{overflow-x:auto}
 </section>
 
 <section id="v-admin" hidden>
-  <div class="row small" style="justify-content:space-between;margin:0 0 8px"><a href="/" style="color:var(--wine2)">← Back to the voting page</a><span><span id="a-who" class="mute"></span> <button class="link" id="a-out" type="button">Sign out</button></span></div>
-  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Admin</h2><a class="btnlink" href="/admin/dashboard">Open vote dashboard →</a></div>
-  <div class="sec" style="margin-top:12px"><h3>Settings</h3>
+
+  <h2 style="margin:0 0 4px">Settings</h2><p class="mute" style="margin:0">Voting options, approved emails, suggestions and nominations.</p>
+  <div class="sec" style="margin-top:22px"><h3>Event options</h3>
     <div class="form">
       <label>Event name<input id="cfg-title" name="event-title" type="text" maxlength="80" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="ECEWS Abuja End of the Year Award"></label>
       <div class="row">
@@ -531,9 +544,9 @@ pre,.scroll{overflow-x:auto}
 </section>
 
 <section id="v-vdash" hidden>
-  <div class="row small" style="justify-content:space-between;margin:0 0 10px"><a href="/admin" style="color:var(--wine2)">← Back to admin</a><span class="mute" id="vd-updated"></span></div>
+
   <div class="row" style="justify-content:space-between;align-items:flex-end;gap:16px">
-    <div><h2 style="margin:0">Vote dashboard</h2><p class="mute" style="margin:6px 0 0">Live standings for every award. Updates on its own as votes come in.</p></div>
+    <div><h2 style="margin:0">Vote page</h2><p class="mute" style="margin:6px 0 0">Live standings for every award. Updates on its own as votes come in. <span id="vd-updated"></span></p></div>
     <button id="vdb-csv" type="button">Download all votes (CSV)</button>
   </div>
   <div class="stats" id="vdb-stats"></div>
@@ -648,6 +661,8 @@ function render(){
   const P=phases();const chips=$('#chips');if(chips)chips.innerHTML=[['suggest','Suggestions'],['nominate','Nominations'],['vote','Voting']].filter(([k])=>ON.has(k)).map(([k,l])=>`<span class="chip ${P[k]?'':'off'}">${l} ${P[k]?'open':'closed'}</span>`).join('');
   S.gated=false;
   ({vdash:rVdash,login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
+  $('#a-who').textContent=S.email||'';
+  $('#anav').hidden=!['admin','vdash'].includes(v);$$('#anav [data-tab]').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===v?'page':'false'));
   document.body.classList.toggle('gated',(v==='vote'&&!!S.gated)||v==='login');
 }
 
@@ -754,7 +769,6 @@ function rAdmin(){
    $('#a-votes-sum').textContent=`${votes} votes from ${voters.length} voter${voters.length===1?'':'s'}.`;
    $('#a-results').innerHTML=AWARDS.map(a=>{const ct=Object.entries(t[a.id]||{}).sort((x,y)=>y[1]-x[1]),tot=ct.reduce((s,x)=>s+x[1],0),max=ct[0]?.[1]||0;
      return`<div class="card"><header><h3 style="font-size:18px">${esc(a.name)}</h3><span class="pill">${tot} vote${tot===1?'':'s'}</span></header>${ct.length?ct.slice(0,8).map(([n,c])=>`<div class="bar ${c===max?'lead':''}"><div class="bl"><span>${esc(n)}</span><b>${c} · ${Math.round(c/tot*100)}%</b></div><div class="track"><i style="width:${Math.round(c/tot*100)}%"></i></div></div>`).join('')+(ct.length>8?`<p class="small mute">+${ct.length-8} more</p>`:''):'<p class="mute small">No votes yet.</p>'}</div>`}).join('')}
-  $('#a-who').textContent=S.email||'';
   const C=cats(),P=phases(),t=tally();
   if(document.activeElement!==$('#cfg-title'))$('#cfg-title').value=S.cfg.title||'';
   $('#cfg-suggest').checked=P.suggest;$('#cfg-nominate').checked=P.nominate;$('#cfg-vote').checked=P.vote;$('#cfg-results').checked=S.cfg.showResults!==false;
