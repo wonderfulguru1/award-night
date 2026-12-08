@@ -320,6 +320,21 @@ dialog.vmodal{width:min(1880px,98vw)!important}
 .atabs a[aria-current=page]{background:#f2f7f4;color:#06100c}
 .aright{display:flex;align-items:center;gap:14px;padding-right:10px;flex-wrap:wrap}
 @media(max-width:600px){.anav{border-radius:20px}.atabs{width:100%}.atabs a{flex:1;justify-content:center}.aright{width:100%;justify-content:space-between;padding:0 6px}}
+
+/* vote page: one award per line, names beside it */
+.drows{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.drow{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr) auto;gap:18px;align-items:center;padding:14px 18px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
+.drow:hover{border-color:rgba(95,227,169,.35)}
+.dcat{display:flex;align-items:center;gap:14px}
+.dcat h3{font-size:19px;font-weight:800;line-height:1.15}
+.dnames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dchip{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
+.dchip.lead{border-color:rgba(95,227,169,.55);background:rgba(95,227,169,.1)}
+.dchip.lead .dpos{background:#e9c46a;color:#2a1d00}
+.dchip .dname{font-size:15px}
+.dmorebtn{white-space:nowrap;min-height:40px;padding:0 16px;font-size:14px}
+@media(max-width:1100px){.drow{grid-template-columns:minmax(0,1fr) auto}.dnames{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.dnames{grid-template-columns:1fr}.drow{padding:14px}}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -550,7 +565,7 @@ pre,.scroll{overflow-x:auto}
     <button id="vdb-csv" type="button">Download all votes (CSV)</button>
   </div>
   <div class="stats" id="vdb-stats"></div>
-  <div class="dgrid" id="vdb-cards"></div>
+  <ol class="drows" id="vdb-cards"></ol>
   <dialog id="vdb-dialog" class="modal vmodal" aria-labelledby="vdb-title">
     <div class="dlg vdlg">
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start">
@@ -675,9 +690,9 @@ function rVdash(){
   $('#vd-updated').textContent=T.last?'Last vote: '+fmt(T.last):'No votes yet';
   $('#vdb-stats').innerHTML=[[T.votes,'Votes cast'],[T.voters,'Voters'],[AWARDS.length,'Awards'],[AWARDS.filter(a=>T.rank[a.id]?.length).length,'Awards with votes']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   $('#vdb-cards').innerHTML=AWARDS.map((a,i)=>{const r=T.rank[a.id]||[],tot=r.reduce((s,x)=>s+x.count,0);
-    return`<article class="dcard"><header><span class="nn">Award ${i+1}</span><span class="pill">${tot} vote${tot===1?'':'s'}</span></header><h3>${esc(a.name)}</h3>
-    <ol class="dtop">${r.length?r.slice(0,4).map((x,k)=>`<li class="${k===0?'lead':''}"><span class="dpos">${k+1}</span><span class="dname">${esc(x.n)}</span><span class="badge" title="${x.count} vote${x.count===1?'':'s'}">${x.count}</span></li>`).join(''):'<li class="mute small" style="justify-content:center">No votes yet</li>'}</ol>
-    ${r.length?`<button class="link dmore" data-more="${esc(a.id)}">${r.length>4?`See all ${r.length} names and voters`:'See voters'} →</button>`:''}</article>`}).join('');
+    return`<li class="drow"><div class="dcat"><span class="vnum">${i+1}</span><div><h3>${esc(a.name)}</h3><span class="small mute">${tot} vote${tot===1?'':'s'}</span></div></div>
+    <div class="dnames">${r.length?r.slice(0,4).map((x,k)=>`<span class="dchip ${k===0?'lead':''}"><span class="dpos">${k+1}</span><span class="dname">${esc(x.n)}</span><span class="badge" title="${x.count} vote${x.count===1?'':'s'}">${x.count}</span></span>`).join(''):'<span class="mute small">No votes yet</span>'}</div>
+    <div class="dact">${r.length?`<button class="dmorebtn" data-more="${esc(a.id)}">${r.length>4?`See all ${r.length}`:'See voters'} →</button>`:''}</div></li>`}).join('');
   if($('#vdb-dialog').open)renderVdbTable();
 }
 function renderVdbTable(){const a=AWARDS.find(x=>x.id===S.vdbCat);if(!a)return;const r=tallyVotes().rank[a.id]||[],tot=r.reduce((s,x)=>s+x.count,0),q=$('#vdb-search').value.trim().toLowerCase();
