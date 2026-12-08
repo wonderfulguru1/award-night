@@ -245,6 +245,16 @@ fieldset.pick legend{padding:0;margin-bottom:6px;font-weight:600;font-size:14px}
 /* centre the email box on screen */
 #v-vote:has(> #vt-gate:not([hidden])){min-height:calc(100vh - 230px);min-height:calc(100dvh - 230px);display:flex;flex-direction:column;justify-content:center;align-items:center}
 #v-vote:has(> #vt-gate:not([hidden])) .gate{margin:0 auto;width:100%}
+
+/* welcome screen: big centred trophy + title above the email box */
+body.gated main.band{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-block:clamp(24px,5vh,56px)}
+body.gated #v-vote{min-height:0!important}
+body.gated .hero{grid-template-columns:1fr!important;justify-items:center;text-align:center!important;gap:6px!important;padding:0 0 clamp(18px,3vh,32px)!important}
+body.gated .trophy{width:auto!important;height:clamp(150px,24vh,240px)!important;max-height:none!important}
+body.gated h1{font-size:clamp(34px,5.2vw,64px)!important;line-height:1.04;max-width:16ch;margin-inline:auto}
+body.gated .hcopy .sub{font-size:clamp(15px,1.3vw,18px)!important;max-width:52ch;margin:12px auto 0!important}
+body.gated .gate{max-width:600px}
+@media(max-width:760px){body.gated .hero{grid-template-columns:1fr!important}}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -531,7 +541,9 @@ function render(){
   $('#hero').hidden=!['vote','nominate','suggest'].includes(v);
   $('#hero-sub').textContent=v==='vote'?"The stage is set and the envelopes are waiting. Choose one colleague for each award and help crown this year's winners.":v==='suggest'?"The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.":"The categories are set and the stage is ready. Now tell us who deserves the spotlight. Nominate the colleagues who made this year unforgettable.";
   const P=phases();const chips=$('#chips');if(chips)chips.innerHTML=[['suggest','Suggestions'],['nominate','Nominations'],['vote','Voting']].filter(([k])=>ON.has(k)).map(([k,l])=>`<span class="chip ${P[k]?'':'off'}">${l} ${P[k]?'open':'closed'}</span>`).join('');
+  S.gated=false;
   ({login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
+  document.body.classList.toggle('gated',v==='vote'&&!!S.gated);
 }
 
 function rLogin(){
@@ -555,7 +567,7 @@ function rDash(){
 
 function rVote(){
   const open=phases().vote||S.admin,mine=myBallot()?.votes||{},done=AWARDS.filter(a=>mine[a.id]).length,ready=!!S.myEmail;
-  const gate=S.authReady&&(!ready||!!S.editEmail);
+  const gate=S.authReady&&(!ready||!!S.editEmail);S.gated=gate;
   $('#vt-loading').hidden=!!S.authReady;$('#vt-gate').hidden=!gate;$('#vt-main').hidden=!S.authReady||gate;
   $('#vt-cancel-wrap').hidden=!(ready&&S.editEmail);
   if(gate){if(document.activeElement!==$('#vt-email')&&!$('#vt-email').value)$('#vt-email').value=S.myEmail||'';return}
