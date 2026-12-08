@@ -258,6 +258,20 @@ body.gated .gate{max-width:min(1040px,94vw)}
 @media(max-width:760px){body.gated .hero{grid-template-columns:1fr!important}}
 
 .err{color:#ff9a9a;background:rgba(255,90,90,.08);border:1px solid rgba(255,120,120,.3);border-radius:12px;padding:10px 14px;margin:12px 0 0;font-size:14px}
+
+/* big vote pop-up with radio buttons */
+dialog.vmodal{width:min(1000px,94vw)!important}
+.vdlg{display:flex;flex-direction:column;max-width:none!important;max-height:calc(90vh - 2px);gap:0}
+.vgrid{margin:14px 0 0;padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:min-content;align-content:start;gap:8px;overflow-y:auto;flex:1 1 auto;min-height:160px;max-height:52vh;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1)}
+.vopt{display:flex!important;flex-direction:row!important;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);font-weight:500!important;font-size:16px!important;cursor:pointer;min-height:50px}
+.vopt:hover{border-color:rgba(95,227,169,.4);background:rgba(255,255,255,.06)}
+.vopt.on{border-color:#5fe3a9;background:rgba(95,227,169,.14)}
+.vopt input{width:20px;height:20px;flex:none;accent-color:#5fe3a9;margin:0}
+.vfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.vopen{min-height:46px;padding:0 26px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:860px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.vgrid{grid-template-columns:1fr}.vfoot .row{width:100%}.vfoot .row button{flex:1}}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -332,6 +346,20 @@ pre,.scroll{overflow-x:auto}
     </div>
     <p class="hint" id="vt-closed" hidden style="margin-top:14px">Voting is closed. Thank you to everyone who voted.</p>
     <ol class="vrows" id="vt-rows"></ol>
+    <dialog id="v-dialog" class="modal vmodal" aria-labelledby="vd-title">
+      <form class="dlg vdlg" id="vd-form" method="dialog">
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start">
+          <div><span class="pill" id="vd-num"></span><h3 id="vd-title" style="margin-top:10px"></h3><p class="mute" id="vd-desc" style="margin:6px 0 0"></p></div>
+          <button class="x" type="button" id="vd-close" aria-label="Close">×</button>
+        </div>
+        <div class="pillrow" style="margin-top:16px"><input id="vd-search" type="search" autocomplete="off" aria-label="Search staff by name" placeholder="Search staff by name"></div>
+        <div class="vgrid" id="vd-list" role="radiogroup" aria-label="Choose one staff member"></div>
+        <div class="vfoot">
+          <span class="small" id="vd-chosen">Pick one name above.</span>
+          <div class="row" style="gap:8px"><button type="button" id="vd-cancel">Cancel</button><button class="gold" type="submit" id="vd-cast" disabled>Cast vote</button></div>
+        </div>
+      </form>
+    </dialog>
   </div>
 </section>
 
@@ -597,10 +625,8 @@ function rVote(){
   $('#vt-rows').innerHTML=AWARDS.map((a,i)=>{const m=mine[a.id];let act;
     if(m)act=`<div class="voted"><span class="tag ok">✓ You voted</span><b>${esc(m.n)}</b><span class="small mute">${esc(fmt(m.at))}</span></div>`;
     else if(!open)act='<span class="small mute">Voting is closed.</span>';
-    else if(S.confirm===a.id&&S.pick[a.id])act=`<div class="vconfirm"><span class="small">Vote for <b>${esc(S.pick[a.id])}</b>? This can't be changed.</span><div class="row" style="gap:8px"><button class="gold" data-cast="${esc(a.id)}">Confirm vote</button><button class="link" data-cancel>Cancel</button></div></div>`;
-    else act=`<div class="vpick"><select class="vsel" data-c="${esc(a.id)}" aria-label="Choose your vote for ${esc(a.name)}"><option value="">Choose a staff member…</option>${opts}</select><button class="pri" data-ask="${esc(a.id)}" ${S.pick[a.id]?'':'disabled'}>Vote</button></div>`;
+    else act=`<button class="pri vopen" data-open="${esc(a.id)}">Choose &amp; vote</button>`;
     return`<li class="vrow ${m?'done':''}"><span class="vnum">${i+1}</span><div class="vinfo"><h3>${esc(a.name)}</h3><p class="mute small">${esc(a.desc)}</p></div><div class="vact">${act}</div></li>`}).join('');
-  for(const sel of $$('#vt-rows .vsel'))sel.value=S.pick[sel.dataset.c]||'';
 }
 function rNom(){
   const open=phases().nominate||S.admin,mine={},cnt={};
@@ -690,18 +716,31 @@ function parseLine(l){const d=l.includes('\t')?'\t':',',out=[];let cur='',inq=fa
 
 // ---- events ----
 addEventListener('hashchange',render);
-$('#vt-rows').addEventListener('change',e=>{const s=e.target.closest('.vsel');if(!s)return;S.pick[s.dataset.c]=s.value;S.confirm=null;render()});
-$('#v-vote').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+const vdlg=$('#v-dialog');
+function renderVd(){
+  const q=nkey($('#vd-search').value),cur=S.vdPick,list=STAFF.filter(n=>!q||nkey(n).includes(q));
+  $('#vd-list').innerHTML=(list.length?list.map(n=>`<label class="vopt ${cur===n?'on':''}"><input type="radio" name="vd-pick" value="${esc(n)}" ${cur===n?'checked':''}><span>${esc(n)}</span></label>`).join(''):'<p class="mute small" style="padding:12px">No staff match that search.</p>');
+  $('#vd-chosen').innerHTML=cur?`Your choice: <b>${esc(cur)}</b> <span class="mute">· votes are final</span>`:'Pick one name above.';
+  $('#vd-cast').disabled=!cur;$('#vd-cast').textContent=cur?`Cast vote for ${cur}`:'Cast vote';
+}
+$('#vt-rows').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;const a=AWARDS.find(x=>x.id===b.dataset.open);if(!a)return;
+  S.vdCat=a.id;S.vdPick=null;$('#vd-search').value='';
+  $('#vd-num').textContent='Award '+(AWARDS.indexOf(a)+1)+' of '+AWARDS.length;$('#vd-title').textContent=a.name;$('#vd-desc').textContent=a.desc;
+  renderVd();vdlg.showModal();$('#vd-list').scrollTop=0;$('#vd-search').focus()});
+$('#vd-search').addEventListener('input',renderVd);
+$('#vd-list').addEventListener('change',e=>{const r=e.target.closest('input[type=radio]');if(!r)return;S.vdPick=r.value;const st=$('#vd-list').scrollTop;renderVd();$('#vd-list').scrollTop=st});
+$('#vd-close').addEventListener('click',()=>vdlg.close());$('#vd-cancel').addEventListener('click',()=>vdlg.close());
+vdlg.addEventListener('click',e=>{if(e.target===vdlg)vdlg.close()});
+$('#vd-form').addEventListener('submit',async e=>{e.preventDefault();const c=S.vdCat,n=S.vdPick,mb=myBallot();
+  if(S.busy||!c||!n||!STAFF.includes(n))return;if(mb?.votes?.[c]){vdlg.close();return}
+  if(!(phases().vote||S.admin)){toast('Voting is closed.');return}
+  S.busy=true;const btn=$('#vd-cast');btn.disabled=true;btn.textContent='Saving…';const at=now();
+  try{await db.doc('ballots/'+S.uid).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at});vdlg.close();toast(`Vote cast for ${n}. Thank you!`)}
+  catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your vote could not be saved. Please ask the organisers to publish the latest database rules.':'Could not save your vote. Please check your connection and try again.');renderVd()}
+  S.busy=false;render()});
+$('#v-vote').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='vt-change-email'){S.editEmail=true;$('#vt-email').value=S.myEmail||'';render();$('#vt-email').focus();return}
-  if(b.id==='vt-cancel-email'){S.editEmail=false;render();return}
-  if(b.dataset.ask){if(!S.pick[b.dataset.ask])return;S.confirm=b.dataset.ask;render()}
-  else if('cancel'in b.dataset){S.confirm=null;render()}
-  else if(b.dataset.cast){const c=b.dataset.cast,n=S.pick[c],mb=myBallot();if(S.busy||!n||!STAFF.includes(n)||mb?.votes?.[c])return;
-    if(!(phases().vote||S.admin))return toast('Voting is closed.');
-    S.busy=true;b.disabled=true;const at=now();
-    try{await db.doc('ballots/'+S.uid).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at});S.confirm=null;toast(`Vote cast for ${n}. Thank you!`)}
-    catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your vote could not be saved. Please ask the organisers to publish the latest database rules.':'Could not save your vote. Please check your connection and try again.')}
-    S.busy=false;render()}});
+  if(b.id==='vt-cancel-email'){S.editEmail=false;render();return}});
 $('#vt-emailform').addEventListener('submit',async e=>{e.preventDefault();const email=$('#vt-email').value.trim().toLowerCase();
   const err=m=>{$('#vt-email-err').textContent=m;$('#vt-email-err').hidden=!m};err('');
   if(!EMAIL_RE.test(email)){err('Please enter a valid email address.');$('#vt-email').focus();return}
