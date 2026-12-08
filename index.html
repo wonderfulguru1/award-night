@@ -387,7 +387,7 @@ pre,.scroll{overflow-x:auto}
 </section>
 
 <section id="v-login" hidden>
-  <div class="card formcard" style="margin:8vh auto 0">
+  <div class="card formcard gate" style="margin:0 auto">
     <h3>Admin sign in</h3>
     <p class="mute" id="lg-msg" style="margin:8px 0 18px">Sign in with the Google account that has admin access.</p>
     <div class="row"><button class="pri" id="lg-google" type="button">Sign in with Google</button><button id="lg-out" type="button" hidden>Sign out</button></div>
@@ -555,12 +555,12 @@ function render(){
   const v=view();VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
   $$('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
   const t=S.cfg.title||'ECEWS Abuja End of the Year Award';$('#title').textContent=t;document.title=t;
-  $('#hero').hidden=!['vote','nominate','suggest'].includes(v);
-  $('#hero-sub').textContent=v==='vote'?"The stage is set and the envelopes are waiting. Choose one colleague for each award and help crown this year's winners.":v==='suggest'?"The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.":"The categories are set and the stage is ready. Now tell us who deserves the spotlight. Nominate the colleagues who made this year unforgettable.";
+  $('#hero').hidden=!['vote','nominate','suggest','login'].includes(v);
+  $('#hero-sub').textContent=v==='login'?"Organisers only. Sign in to manage the awards and see the results.":v==='vote'?"The stage is set and the envelopes are waiting. Choose one colleague for each award and help crown this year's winners.":v==='suggest'?"The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.":"The categories are set and the stage is ready. Now tell us who deserves the spotlight. Nominate the colleagues who made this year unforgettable.";
   const P=phases();const chips=$('#chips');if(chips)chips.innerHTML=[['suggest','Suggestions'],['nominate','Nominations'],['vote','Voting']].filter(([k])=>ON.has(k)).map(([k,l])=>`<span class="chip ${P[k]?'':'off'}">${l} ${P[k]?'open':'closed'}</span>`).join('');
   S.gated=false;
   ({login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
-  document.body.classList.toggle('gated',v==='vote'&&!!S.gated);
+  document.body.classList.toggle('gated',(v==='vote'&&!!S.gated)||v==='login');
 }
 
 function rLogin(){
