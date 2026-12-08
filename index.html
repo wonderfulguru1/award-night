@@ -272,6 +272,18 @@ dialog.vmodal{width:min(1000px,94vw)!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:860px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.vgrid{grid-template-columns:1fr}.vfoot .row{width:100%}.vfoot .row button{flex:1}}
+
+/* wider vote pop-up, bigger names, 6 per row */
+dialog.vmodal{width:min(1560px,96vw)!important;max-height:94vh}
+.vdlg{max-height:calc(94vh - 2px)}
+.vgrid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px!important;max-height:62vh!important}
+.vopt{font-size:18px!important;font-weight:600!important;min-height:64px;padding:12px 14px;line-height:1.25}
+.vopt input{width:22px;height:22px}
+#vd-title{font-size:clamp(24px,2vw,30px)}
+@media(max-width:1280px){.vgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:900px){.vgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:680px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.vopt{font-size:16px!important}}
+@media(max-width:440px){.vgrid{grid-template-columns:1fr!important}}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
