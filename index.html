@@ -262,6 +262,7 @@ pre,.scroll{overflow-x:auto}
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><span class="pill" id="ndlg-num"></span><h3 id="ndlg-title" style="margin-top:10px"></h3></div><button class="x" id="close-nom" type="button" aria-label="Close">×</button></div>
       <p class="mute" id="ndlg-desc" style="margin:8px 0 18px"></p>
       <form id="n-form" class="sbox">
+        <label><span class="lbl">Your email <span class="req" aria-hidden="true">*</span></span><div class="pillrow"><input id="n-email" type="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="name@example.com"></div><span class="mute small" style="font-weight:400">Staff: use your preferred email. Not a staff member? Use your external email. Only the organisers can see it.</span></label>
         <label><span class="lbl">Who are you nominating? <span class="req" aria-hidden="true">*</span></span><div class="pillrow"><input id="n-name" required maxlength="120" autocomplete="off" placeholder="Their full name"></div></label>
         <label><span class="lbl">Why do they deserve it? <span class="mute small">(optional)</span></span><textarea id="n-reason" maxlength="600" placeholder="A line or two about why they fit this award"></textarea></label>
         <p class="mute small" style="margin:0">One nominee per category. You can change your pick while nominations are open.</p>
@@ -395,7 +396,7 @@ isSupported().then(ok=>{if(ok)getAnalytics(app)}).catch(()=>{});
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S={tab:'map',notes:{},cfg:{},suggestions:[],categories:[],nominations:[],nominees:[],ballots:[],uid:null,admin:false,names:{},sel:new Set(),pick:{},confirm:null,delcat:null,ready:false,busy:false};
+const S={myEmail:'',emails:{},tab:'map',notes:{},cfg:{},suggestions:[],categories:[],nominations:[],nominees:[],ballots:[],uid:null,admin:false,names:{},sel:new Set(),pick:{},confirm:null,delcat:null,ready:false,busy:false};
 // Small wrapper so the app code talks to Firestore through one simple interface.
 const snapDoc=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
 const wrapDoc=r=>({id:r.id,path:r.path,get:async()=>snapDoc(await getDoc(r)),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(cb,er)=>onSnapshot(r,s=>cb(snapDoc(s)),er)});
@@ -429,7 +430,7 @@ const phases=()=>Object.assign({suggest:true,nominate:true,vote:true},S.cfg.phas
 const showRes=()=>S.cfg.showResults!==false||S.admin;
 const myBallot=()=>S.ballots.find(b=>b.id===S.uid);
 const noteOf=s=>S.notes[s.id]||s.note||'';
-const who=id=>id===S.uid?'You':(S.names[id]?.name||'Guest …'+String(id||'').slice(-4));
+const who=id=>id===S.uid?'You':(S.emails[id]||S.names[id]?.name||'Guest …'+String(id||'').slice(-4));
 function tally(){const t={};for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){t[c]??={};t[c][v.n]=(t[c][v.n]||0)+1}return t}
 function fillSelect(sel,opts){const v=sel.value;sel.innerHTML=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');if(opts.some(o=>o[0]===v))sel.value=v}
 
@@ -484,6 +485,7 @@ function rNom(){
   const done=AWARDS.filter(a=>mine[a.id]).length,people=new Set(S.nominations.map(n=>n.by)).size;
   $('#nm-closed').hidden=open;
   $('#nm-progress-text').textContent=done?(done===AWARDS.length?`You've nominated in all ${AWARDS.length} categories. Thank you!`:`You've nominated in ${done} of ${AWARDS.length} categories.`):`${AWARDS.length} categories. Pick one and nominate the colleague who deserves it.`;
+  if(S.myEmail)$('#nm-progress-text').textContent+=` Nominating as ${S.myEmail}.`;
   $('#nm-progress').style.width=Math.round(done/AWARDS.length*100)+'%';
   $('#nm-stats').innerHTML=[[S.nominations.length,'Nominations'],[people,'People taking part']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   $('#nm-cards').innerHTML=AWARDS.map((a,i)=>{const m=mine[a.id],c=cnt[a.id]||0;return`<article class="ncard ${m?'done':''}">
@@ -570,15 +572,19 @@ const myNom=cid=>S.nominations.find(n=>n.by===S.uid&&n.categoryId===cid);
 $('#nm-cards').addEventListener('click',e=>{const b=e.target.closest('[data-nom]');if(!b)return;const a=AWARDS.find(x=>x.id===b.dataset.nom);if(!a)return;
   S.nomCat=a.id;const m=myNom(a.id);
   $('#ndlg-num').textContent='Award '+(AWARDS.indexOf(a)+1)+' of '+AWARDS.length;$('#ndlg-title').textContent=a.name;$('#ndlg-desc').textContent=a.desc;
-  $('#n-name').value=m?.name||'';$('#n-reason').value=m?.reason||'';$('#n-submit').textContent=m?'Update nomination':'Submit nomination';
-  ndlg.showModal();$('#n-name').focus()});
+  $('#n-email').value=S.myEmail||'';$('#n-name').value=m?.name||'';$('#n-reason').value=m?.reason||'';$('#n-submit').textContent=m?'Update nomination':'Submit nomination';
+  ndlg.showModal();(S.myEmail?$('#n-name'):$('#n-email')).focus()});
 $('#close-nom').addEventListener('click',()=>ndlg.close());$('#cancel-nom').addEventListener('click',()=>ndlg.close());
 ndlg.addEventListener('click',e=>{if(e.target===ndlg)ndlg.close()});
 $('#n-form').addEventListener('submit',async e=>{e.preventDefault();const cid=S.nomCat,a=AWARDS.find(x=>x.id===cid),name=$('#n-name').value.trim().replace(/\s+/g,' '),reason=$('#n-reason').value.trim();
-  if(!a)return;if(!name){toast('Please enter the name of the person you are nominating.');$('#n-name').focus();return}
+  const email=$('#n-email').value.trim().toLowerCase();
+  if(!a)return;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){toast('Please enter a valid email address.');$('#n-email').focus();return}
+  if(!name){toast('Please enter the name of the person you are nominating.');$('#n-name').focus();return}
   if(!S.uid){toast('Still connecting. Please try again in a moment.');return}
   if(!(phases().nominate||S.admin)){toast('Nominations are closed.');return}
   if(S.busy)return;S.busy=true;const btn=$('#n-submit');btn.disabled=true;const had=!!myNom(cid);
+  if(email!==S.myEmail){try{await db.doc('voters/'+S.uid).set({email,at:now()});S.myEmail=email}catch(err){console.error(err);S.busy=false;btn.disabled=false;toast(err&&err.code==='permission-denied'?'Your email could not be saved yet. Please ask the organisers to publish the latest database rules.':'Could not save. Please check your connection and try again.');return}}
   try{await db.doc('nominations/'+S.uid+'_'+cid).set({categoryId:cid,name,reason,by:S.uid,at:now()});ndlg.close();toast(`Thank you! ${name} is nominated for ${a.name}.`)}
   catch(err){console.error(err);toast(err&&err.code==='permission-denied'?(had?'Your nomination could not be changed. Please ask the organisers to update the database rules.':'Not allowed. Please reload the page and try again.'):'Could not save. Please check your connection and try again.')}
   S.busy=false;btn.disabled=false;render()});
@@ -632,7 +638,7 @@ $('#b-load').addEventListener('click',async()=>{const fixed=$('#b-cat').value,li
   $('#b-result').innerHTML=`<p class="tag ok">${n} nominee${n===1?'':'s'} loaded</p>${skip.map(s=>`<div class="mute">${esc(s)}</div>`).join('')}`;if(ok)$('#b-text').value=''});
 $('#a-noms-csv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const rows=[...S.nominations].sort((a,b)=>AWARDS.findIndex(x=>x.id===a.categoryId)-AWARDS.findIndex(x=>x.id===b.categoryId)||String(a.name).localeCompare(String(b.name)));
-  const out=[['Category','Nominee','Reason','Nominated by','Time (ISO)'].map(q).join(','),...rows.map(n=>[catName(n.categoryId)||n.categoryId,n.name,n.reason,who(n.by),n.at].map(q).join(','))].join('\n');
+  const out=[['Category','Nominee','Reason','Nominator email','Time (ISO)'].map(q).join(','),...rows.map(n=>[catName(n.categoryId)||n.categoryId,n.name,n.reason,S.emails[n.by]||'',n.at].map(q).join(','))].join('\n');
   const u=URL.createObjectURL(new Blob([out],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='nominations-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
 $('#au-cat').addEventListener('change',render);$('#au-q').addEventListener('input',render);
 $('#au-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());toast('Audit CSV copied.')}catch(e){toast('Copy was blocked by the browser.')}});
@@ -647,12 +653,15 @@ function start(){if(started)return;started=true;
     db.collection(name).onSnapshot(s=>{S[name]=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;clearTimeout(tm);banner('');render()},e=>{console.error(e);clearTimeout(tm);banner('Could not load the data. Check that Firestore is set up and the rules are published (see the README).')});
   db.doc('config/settings').onSnapshot(d=>{S.cfg=d.exists?d.data():{};render()},e=>console.error(e));
 }
+let votersOn=false;
+function startVoters(){if(votersOn||!S.admin)return;votersOn=true;db.collection('voters').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data().email||''});S.emails=m;render()},e=>{console.error(e);votersOn=false})}
 function startNotes(){if(notesOn||!S.admin)return;notesOn=true;db.collection('notes').onSnapshot(s=>{const m={};s.docs.forEach(d=>Object.assign(m,d.data()));S.notes=m;render()},e=>{console.error(e);notesOn=false})}
 onAuthStateChanged(auth,async u=>{
   if(!u){try{await signInAnonymously(auth)}catch(e){console.error(e);banner({'auth/operation-not-allowed':'Could not connect: Anonymous sign-in is turned off. In Firebase → Authentication → Sign-in method, enable Anonymous.','auth/configuration-not-found':'Could not connect: Firebase Authentication is not set up. In Firebase → Authentication, click Get started, then enable Anonymous.','auth/admin-restricted-operation':'Could not connect: Anonymous sign-in is turned off. In Firebase → Authentication → Sign-in method, enable Anonymous.','auth/network-request-failed':'Could not connect: network error. Check your connection and reload.'}[e.code]||('Could not connect to Firebase ('+(e.code||e.message||'unknown error')+'). See the README.'))}return}
   S.uid=u.uid;S.email=u.email||null;S.admin=false;
   if(u.email){try{S.admin=(await getDoc(doc(fs,'admins',u.email.toLowerCase()))).exists()}catch(e){console.error(e)}}
-  start();startNotes();render();
+  try{const d=await db.doc('voters/'+u.uid).get();S.myEmail=d.exists?(d.data().email||''):''}catch(e){S.myEmail=''}
+  start();startNotes();startVoters();render();
 });
 $('#lg-google').addEventListener('click',async()=>{const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))await signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')toast('Sign-in failed ('+(e.code||'unknown error')+').')}});
 const out=async()=>{await signOut(auth);location.href='/'};
