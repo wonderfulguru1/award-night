@@ -218,6 +218,26 @@ fieldset.pick legend{padding:0;margin-bottom:6px;font-weight:600;font-size:14px}
 
 /* bigger card titles */
 .ncard h3{font-size:clamp(22px,1.6vw,26px)!important;line-height:1.12;font-weight:800}
+
+/* voting page: one award per row */
+.emailbar{max-width:640px;margin-top:16px}
+.vrows{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.vrow{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(300px,440px);gap:20px;align-items:center;padding:18px 22px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);transition:border-color .2s}
+.vrow:hover{border-color:rgba(95,227,169,.35)}
+.vrow.done{border-color:rgba(95,227,169,.5);background:linear-gradient(90deg,rgba(95,227,169,.09),rgba(255,255,255,.03))}
+.vnum{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:#5fe3a9;border:1px solid rgba(95,227,169,.4);background:rgba(95,227,169,.08)}
+.vrow.done .vnum{background:#5fe3a9;color:#05150e}
+.vinfo h3{font-size:clamp(20px,1.5vw,24px);font-weight:800;line-height:1.15}
+.vinfo p{margin:4px 0 0;max-width:80ch}
+.vpick{display:flex;gap:8px}
+.vsel{flex:1;min-height:46px;border-radius:99px!important;padding:0 16px!important}
+.vsel:disabled{opacity:.55}
+.voted{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.voted b{font-size:18px}
+.vconfirm{display:grid;gap:8px}
+.rgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+@media(max-width:860px){.vrow{grid-template-columns:44px minmax(0,1fr);gap:12px 14px;padding:16px}.vact{grid-column:1/-1}}
+@media(max-width:420px){.vpick{flex-direction:column}.vpick button{width:100%}}
+[hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){nav a{padding:10px 11px;font-size:14px}.crest svg{width:46px;height:46px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -269,9 +289,21 @@ pre,.scroll{overflow-x:auto}
 </section>
 
 <section id="v-vote" hidden>
-  <h2>Cast your votes</h2>
-  <p class="mute" id="vt-progress">One vote per category. Once cast, a vote is locked.</p>
-  <div class="grid" id="vt-cards"></div>
+  <div class="card nomhead">
+    <div class="nh-top">
+      <div><h3>Cast your votes</h3><p class="mute small" id="vt-text" style="margin:4px 0 0"></p></div>
+      <div class="nm-stats" id="vt-stats"></div>
+    </div>
+    <div class="track" style="margin-top:14px"><i id="vt-progress" style="width:0%"></i></div>
+    <form id="vt-emailform" class="emailbar">
+      <label><span class="lbl">Your email <span class="req" aria-hidden="true">*</span> <span class="mute small">(needed before you can vote)</span></span>
+        <div class="pillrow"><input id="vt-email" type="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="name@example.com"><button class="pri" type="submit" id="vt-email-save">Start voting</button></div>
+        <span class="mute small" style="font-weight:400">Staff: use your preferred email. Not a staff member? Use your external email. Only the organisers can see it.</span></label>
+    </form>
+    <p class="small" id="vt-asyou" hidden style="margin:12px 0 0"></p>
+  </div>
+  <p class="hint" id="vt-closed" hidden style="margin-top:14px">Voting is closed. Thank you to everyone who voted.</p>
+  <ol class="vrows" id="vt-rows"></ol>
 </section>
 
 <section id="v-nominate" hidden>
@@ -330,12 +362,12 @@ pre,.scroll{overflow-x:auto}
     <h3>Admin sign in</h3>
     <p class="mute" id="lg-msg" style="margin:8px 0 18px">Sign in with the Google account that has admin access.</p>
     <div class="row"><button class="pri" id="lg-google" type="button">Sign in with Google</button><button id="lg-out" type="button" hidden>Sign out</button></div>
-    <p class="small" style="margin-top:18px"><a href="/" style="color:var(--wine2)">← Back to the suggestion page</a></p>
+    <p class="small" style="margin-top:18px"><a href="/" style="color:var(--wine2)">← Back to the voting page</a></p>
   </div>
 </section>
 
 <section id="v-admin" hidden>
-  <div class="row small" style="justify-content:space-between;margin:0 0 8px"><a href="/" style="color:var(--wine2)">← Back to the suggestion page</a><span><span id="a-who" class="mute"></span> <button class="link" id="a-out" type="button">Sign out</button></span></div>
+  <div class="row small" style="justify-content:space-between;margin:0 0 8px"><a href="/" style="color:var(--wine2)">← Back to the voting page</a><span><span id="a-who" class="mute"></span> <button class="link" id="a-out" type="button">Sign out</button></span></div>
   <h2>Admin</h2>
   <div class="sec" style="margin-top:12px"><h3>Settings</h3>
     <div class="form">
@@ -347,6 +379,11 @@ pre,.scroll{overflow-x:auto}
         <label style="display:flex;flex-direction:row;gap:8px"><input type="checkbox" id="cfg-results"> Show live results to everyone</label>
       </div>
     </div>
+  </div>
+
+  <div class="sec"><div class="row" style="justify-content:space-between"><h3>Live results</h3><button id="a-votes-csv" type="button">Download votes (CSV)</button></div>
+    <p class="mute small" id="a-votes-sum"></p>
+    <div class="rgrid" id="a-results"></div>
   </div>
 
   <div class="sec"><h3>Review suggested categories</h3>
@@ -442,10 +479,11 @@ const nomNames=n=>Array.isArray(n.names)?n.names:(n.name?[n.name]:[]);
 const AWARDS=[{"id": "office-clown", "name": "Office Clown", "desc": "Goes to the one whose humor lights up even the longest Monday and turns stressful moments into laughter."}, {"id": "most-approachable", "name": "Most Approachable Staff", "desc": "Recognizes the colleague with an open door, a warm smile, and a listening ear, whom everyone feels comfortable reaching out to."}, {"id": "behind-the-scene-hero", "name": "Behind the Scene Hero", "desc": "Celebrates the quiet achiever who keeps things running smoothly without seeking the spotlight."}, {"id": "office-pastor", "name": "Office Pastor of the Year", "desc": "Awarded to the colleague whose prayer sessions feel like a full church service."}, {"id": "best-dressed-male", "name": "Best Dressed (Male)", "desc": "Goes to the gentleman whose sharp style, fit, and fashion sense make every day feel like a runway."}, {"id": "best-dressed-female", "name": "Best Dressed (Female)", "desc": "Goes to the lady whose sharp style, fit, and fashion sense make every day feel like a runway."}, {"id": "early-bird", "name": "Early Bird", "desc": "For the colleague who is at their desk before the day begins, making punctuality look effortless."}, {"id": "night-crawler", "name": "Office Night Crawler", "desc": "Goes to the dedicated soul who is often the last to leave, burning the midnight oil to get the job done."}, {"id": "office-foodie", "name": "Office Foodie", "desc": "For the colleague who never misses a good meal in the office, and could sometimes complete breakfast, lunch and dinner meals in the office."}, {"id": "longest-talker", "name": "Longest Talker in Meetings", "desc": "Awarded to the one who can turn a five-minute agenda item into a full-length presentation."}, {"id": "pantry-plug", "name": "The Pantry Plug Award", "desc": "Goes to the go-to person for snacks, drinks, and all things pantry, who always seems to know where the goodies are."}, {"id": "most-unbothered", "name": "Most Unbothered Staff", "desc": "Honors the colleague who stays calm and cool through deadlines, delays, and drama alike."}, {"id": "most-eloquent", "name": "Most Eloquent", "desc": "Recognizes the colleague whose command of words and polished delivery make every speech and conversation a pleasure."}, {"id": "ladies-man", "name": "Ladies Man", "desc": "A light-hearted nod to the gentleman whose charm and charisma make him a favorite among the ladies of the office."}, {"id": "prayer-attendee", "name": "Most Consistent Office Prayer Attendee", "desc": "Celebrates the colleague whose faithful presence at every prayer session reflects steadfast devotion."}, {"id": "ajala", "name": "Ajala of the Year", "desc": "Goes to the colleague with the most travels, trips, and adventures, who is always on the move and never found in the office for too long."}, {"id": "office-encyclopedia", "name": "Office Encyclopedia", "desc": "Recognizes the walking source of knowledge who has an answer, a fact, or a precedent for every question; dishing out high sounding words in their daily conversations."}, {"id": "good-samaritan", "name": "Good Samaritan Award", "desc": "Recognizes the colleague who consistently goes out of their way to help others in need, without expecting anything in return."}, {"id": "generous-heart", "name": "Generous Heart Award (Merit Award)", "desc": "Awarded to the colleague whose giving spirit, in time, resources, and kindness, has blessed the whole team this year."}];
 const now=()=>new Date().toISOString();
 // Sections switched on for now; add 'dashboard','vote','nominate','audit' back to bring them up later.
-const ON=new Set(['nominate','suggest','admin']);
+const ON=new Set(['vote','nominate','suggest','admin']);
 const adminPath=()=>/\/admin\/?$/.test(location.pathname)||location.hash==='#admin';
 const suggestPath=()=>/\/suggest\/?$/.test(location.pathname)||location.hash==='#suggest';
-const view=()=>{if(adminPath())return S.admin?'admin':'login';if(suggestPath())return'suggest';return'nominate'};
+const nominatePath=()=>/\/nominate\/?$/.test(location.pathname)||location.hash==='#nominate';
+const view=()=>{if(adminPath())return S.admin?'admin':'login';if(suggestPath())return'suggest';if(nominatePath())return'nominate';return'vote'};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3400)}
 function banner(m){const b=$('#banner');b.textContent=m;b.hidden=!m}
@@ -463,7 +501,7 @@ const catName=id=>AWARDS.find(c=>c.id===id)?.name||S.categories.find(c=>c.id===i
 const nomsIn=id=>S.nominees.filter(n=>n.categoryId===id).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 const phases=()=>Object.assign({suggest:true,nominate:true,vote:true},S.cfg.phases||{});
 const showRes=()=>S.cfg.showResults!==false||S.admin;
-const myBallot=()=>S.ballots.find(b=>b.id===S.uid);
+const myBallot=()=>S.myBallot||S.ballots.find(b=>b.id===S.uid);
 const noteOf=s=>S.notes[s.id]||s.note||'';
 const who=id=>id===S.uid?'You':(S.emails[id]||S.names[id]?.name||'Guest …'+String(id||'').slice(-4));
 function tally(){const t={};for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){t[c]??={};t[c][v.n]=(t[c][v.n]||0)+1}return t}
@@ -475,8 +513,8 @@ function render(){
   const v=view();VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
   $$('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
   const t=S.cfg.title||'ECEWS Abuja End of the Year Award';$('#title').textContent=t;document.title=t;
-  $('#hero').hidden=!['nominate','suggest'].includes(v);
-  $('#hero-sub').textContent=v==='suggest'?"The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.":"The categories are set and the stage is ready. Now tell us who deserves the spotlight. Nominate the colleagues who made this year unforgettable.";
+  $('#hero').hidden=!['vote','nominate','suggest'].includes(v);
+  $('#hero-sub').textContent=v==='vote'?"The stage is set and the envelopes are waiting. Choose one colleague for each award and help crown this year's winners.":v==='suggest'?"The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.":"The categories are set and the stage is ready. Now tell us who deserves the spotlight. Nominate the colleagues who made this year unforgettable.";
   const P=phases();const chips=$('#chips');if(chips)chips.innerHTML=[['suggest','Suggestions'],['nominate','Nominations'],['vote','Voting']].filter(([k])=>ON.has(k)).map(([k,l])=>`<span class="chip ${P[k]?'':'off'}">${l} ${P[k]?'open':'closed'}</span>`).join('');
   ({login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
 }
@@ -501,19 +539,24 @@ function rDash(){
 }
 
 function rVote(){
-  const C=cats().filter(c=>nomsIn(c.id).length),mb=myBallot(),mine=mb?.votes||{};
-  if(!phases().vote&&!S.admin){$('#vt-progress').textContent='Voting is closed.';$('#vt-cards').innerHTML='';return}
-  if(!S.uid){$('#vt-progress').textContent='Sign in to vote.';$('#vt-cards').innerHTML='';return}
-  const done=C.filter(c=>mine[c.id]).length;
-  $('#vt-progress').textContent=C.length?`You've voted in ${done} of ${C.length} categories. One vote per category; once cast, a vote is locked.${phases().vote?'':' (Voting is closed to everyone else. You can see this because you are an admin.)'}`:'There\'s nothing to vote on yet. Check back once nominees are announced.';
-  $('#vt-cards').innerHTML=C.map(c=>{
-    const ns=nomsIn(c.id),m=mine[c.id];
-    if(m){const n=S.nominees.find(x=>x.id===m.n);return`<article class="card"><header><h3>${esc(c.name)}</h3><span class="tag ok">Voted</span></header><div class="locked">Your vote: <b>${esc(n?.name||'a removed nominee')}</b><br><span class="small mute">${fmt(m.at)}</span></div></article>`}
-    const p=S.pick[c.id],pn=ns.find(n=>n.id===p);
-    return`<article class="card"><header><h3>${esc(c.name)}</h3></header><div class="opts" role="radiogroup" aria-label="${esc(c.name)}">${ns.map(n=>`<button type="button" class="opt" role="radio" aria-checked="${p===n.id}" data-c="${esc(c.id)}" data-n="${esc(n.id)}"><span>${esc(n.name)}${n.blurb?`<br><span class="small mute">${esc(n.blurb)}</span>`:''}</span></button>`).join('')}</div>
-    ${S.confirm===c.id&&pn?`<div class="row"><button class="gold" data-cast="${esc(c.id)}">Confirm vote for ${esc(pn.name)}</button><button class="link" data-cancel>Cancel</button></div>`:`<button class="pri" data-ask="${esc(c.id)}" ${p?'':'disabled'}>Cast vote</button>`}</article>`}).join('');
+  const open=phases().vote||S.admin,mine=myBallot()?.votes||{},done=AWARDS.filter(a=>mine[a.id]).length,ready=!!S.myEmail;
+  $('#vt-closed').hidden=open;
+  $('#vt-text').textContent=done===AWARDS.length?`You've voted in all ${AWARDS.length} categories. Thank you!`:done?`You've voted in ${done} of ${AWARDS.length} categories. Votes are final once cast.`:`Choose one colleague for each of the ${AWARDS.length} awards. Votes are final once cast.`;
+  $('#vt-progress').style.width=Math.round(done/AWARDS.length*100)+'%';
+  $('#vt-stats').innerHTML=`<div class="stat"><b>${done}/${AWARDS.length}</b><span>Your votes</span></div>`;
+  $('#vt-emailform').hidden=ready&&!S.editEmail;
+  if(document.activeElement!==$('#vt-email')&&!$('#vt-email').value)$('#vt-email').value=S.myEmail||'';
+  $('#vt-asyou').hidden=!ready||!!S.editEmail;
+  if(ready)$('#vt-asyou').innerHTML=`Voting as <b>${esc(S.myEmail)}</b> <button class="link" type="button" id="vt-change-email">Change email</button>`;
+  const opts=STAFF.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  $('#vt-rows').innerHTML=AWARDS.map((a,i)=>{const m=mine[a.id];let act;
+    if(m)act=`<div class="voted"><span class="tag ok">✓ You voted</span><b>${esc(m.n)}</b><span class="small mute">${esc(fmt(m.at))}</span></div>`;
+    else if(!open)act='<span class="small mute">Voting is closed.</span>';
+    else if(S.confirm===a.id&&S.pick[a.id])act=`<div class="vconfirm"><span class="small">Vote for <b>${esc(S.pick[a.id])}</b>? This can't be changed.</span><div class="row" style="gap:8px"><button class="gold" data-cast="${esc(a.id)}">Confirm vote</button><button class="link" data-cancel>Cancel</button></div></div>`;
+    else act=`<div class="vpick"><select class="vsel" data-c="${esc(a.id)}" aria-label="Choose your vote for ${esc(a.name)}" ${ready?'':'disabled'}><option value="">${ready?'Choose a staff member…':'Enter your email above first'}</option>${opts}</select><button class="pri" data-ask="${esc(a.id)}" ${ready&&S.pick[a.id]?'':'disabled'}>Vote</button></div>`;
+    return`<li class="vrow ${m?'done':''}"><span class="vnum">${i+1}</span><div class="vinfo"><h3>${esc(a.name)}</h3><p class="mute small">${esc(a.desc)}</p></div><div class="vact">${act}</div></li>`}).join('');
+  for(const sel of $$('#vt-rows .vsel'))sel.value=S.pick[sel.dataset.c]||'';
 }
-
 function rNom(){
   const open=phases().nominate||S.admin,mine={},cnt={};
   for(const n of S.nominations){cnt[n.categoryId]=(cnt[n.categoryId]||0)+nomNames(n).length;if(n.by===S.uid)mine[n.categoryId]=n}
@@ -556,6 +599,11 @@ function groups(){const items=S.suggestions.filter(s=>s.status==='open').sort((a
   const g={};items.forEach((s,i)=>(g[f(i)]??=[]).push(s));return Object.values(g).sort((a,b)=>b.length-a.length)}
 
 function rAdmin(){
+  {const t={};let votes=0;const voters=S.ballots.filter(b=>Object.keys(b.votes||{}).length);
+   for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){(t[c]??={})[v.n]=(t[c][v.n]||0)+1;votes++}
+   $('#a-votes-sum').textContent=`${votes} votes from ${voters.length} voter${voters.length===1?'':'s'}.`;
+   $('#a-results').innerHTML=AWARDS.map(a=>{const ct=Object.entries(t[a.id]||{}).sort((x,y)=>y[1]-x[1]),tot=ct.reduce((s,x)=>s+x[1],0),max=ct[0]?.[1]||0;
+     return`<div class="card"><header><h3 style="font-size:18px">${esc(a.name)}</h3><span class="pill">${tot} vote${tot===1?'':'s'}</span></header>${ct.length?ct.slice(0,8).map(([n,c])=>`<div class="bar ${c===max?'lead':''}"><div class="bl"><span>${esc(n)}</span><b>${c} · ${Math.round(c/tot*100)}%</b></div><div class="track"><i style="width:${Math.round(c/tot*100)}%"></i></div></div>`).join('')+(ct.length>8?`<p class="small mute">+${ct.length-8} more</p>`:''):'<p class="mute small">No votes yet.</p>'}</div>`}).join('')}
   $('#a-who').textContent=S.email||'';
   const C=cats(),P=phases(),t=tally();
   if(document.activeElement!==$('#cfg-title'))$('#cfg-title').value=S.cfg.title||'';
@@ -596,12 +644,25 @@ function parseLine(l){const d=l.includes('\t')?'\t':',',out=[];let cur='',inq=fa
 
 // ---- events ----
 addEventListener('hashchange',render);
+$('#vt-rows').addEventListener('change',e=>{const s=e.target.closest('.vsel');if(!s)return;S.pick[s.dataset.c]=s.value;S.confirm=null;render()});
 $('#v-vote').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.n){S.pick[b.dataset.c]=b.dataset.n;S.confirm=null;render()}
-  else if(b.dataset.ask){S.confirm=b.dataset.ask;render()}
+  if(b.id==='vt-change-email'){S.editEmail=true;render();$('#vt-email').focus();return}
+  if(b.dataset.ask){if(!S.pick[b.dataset.ask])return;S.confirm=b.dataset.ask;render()}
   else if('cancel'in b.dataset){S.confirm=null;render()}
-  else if(b.dataset.cast){const c=b.dataset.cast,n=S.pick[c],mb=myBallot();if(S.busy||!n||mb?.votes?.[c])return;S.busy=true;b.disabled=true;const at=now();
-    const ok=await save(()=>db.doc('ballots/'+S.uid).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at}),'Vote cast. Thank you!');S.busy=false;if(ok)S.confirm=null;render()}});
+  else if(b.dataset.cast){const c=b.dataset.cast,n=S.pick[c],mb=myBallot();if(S.busy||!n||!STAFF.includes(n)||mb?.votes?.[c])return;
+    if(!(phases().vote||S.admin))return toast('Voting is closed.');
+    S.busy=true;b.disabled=true;const at=now();
+    try{await db.doc('ballots/'+S.uid).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at});S.confirm=null;toast(`Vote cast for ${n}. Thank you!`)}
+    catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your vote could not be saved. Please ask the organisers to publish the latest database rules.':'Could not save your vote. Please check your connection and try again.')}
+    S.busy=false;render()}});
+$('#vt-emailform').addEventListener('submit',async e=>{e.preventDefault();const email=$('#vt-email').value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){toast('Please enter a valid email address.');$('#vt-email').focus();return}
+  if(!S.uid){toast('Still connecting. Please try again in a moment.');return}
+  if(email===S.myEmail){S.editEmail=false;render();return}
+  const btn=$('#vt-email-save');btn.disabled=true;
+  try{await db.doc('voters/'+S.uid).set({email,at:now()});S.myEmail=email;S.editEmail=false;toast('Thanks! You can now vote.')}
+  catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your email could not be saved yet. Please ask the organisers to publish the latest database rules.':'Could not save. Please check your connection and try again.')}
+  btn.disabled=false;render()});
 const ndlg=$('#n-dialog');
 S.picks=new Set();
 function renderPick(){
@@ -686,6 +747,11 @@ $('#a-noms-csv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').repl
   const rows=[...S.nominations].sort((a,b)=>AWARDS.findIndex(x=>x.id===a.categoryId)-AWARDS.findIndex(x=>x.id===b.categoryId)||String(nomNames(a)[0]).localeCompare(String(nomNames(b)[0])));
   const out=[['Category','Nominee','Reason','Nominator email','Time (ISO)'].map(q).join(','),...rows.flatMap(n=>nomNames(n).map(nm=>[catName(n.categoryId)||n.categoryId,nm,n.reason,S.emails[n.by]||'',n.at].map(q).join(',')))].join('\n');
   const u=URL.createObjectURL(new Blob([out],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='nominations-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
+$('#a-votes-csv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[];
+  for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{}))rows.push([catName(c)||c,v.n,S.emails[b.id]||'',v.at]);
+  rows.sort((x,y)=>AWARDS.findIndex(a=>a.name===x[0])-AWARDS.findIndex(a=>a.name===y[0])||String(x[1]).localeCompare(String(y[1])));
+  const out=[['Category','Voted for','Voter email','Time (ISO)'].map(q).join(','),...rows.map(r=>r.map(q).join(','))].join('\n');
+  const u=URL.createObjectURL(new Blob([out],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='votes-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
 $('#au-cat').addEventListener('change',render);$('#au-q').addEventListener('input',render);
 $('#au-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());toast('Audit CSV copied.')}catch(e){toast('Copy was blocked by the browser.')}});
 $('#au-dl').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='vote-audit-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
@@ -695,10 +761,13 @@ render();
 let started=false,notesOn=false;
 function start(){if(started)return;started=true;
   const tm=setTimeout(()=>{if(!S.ready)banner('Still connecting… the data may not be reachable yet.')},10000);
-  for(const name of['suggestions','categories','nominations','nominees','ballots'])
+  db.doc('ballots/'+S.uid).onSnapshot(d=>{S.myBallot=d.exists?{id:d.id,...d.data()}:null;render()},e=>console.error(e));
+  for(const name of['suggestions','categories','nominations','nominees'])
     db.collection(name).onSnapshot(s=>{S[name]=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;clearTimeout(tm);banner('');render()},e=>{console.error(e);clearTimeout(tm);banner('Could not load the data. Check that Firestore is set up and the rules are published (see the README).')});
   db.doc('config/settings').onSnapshot(d=>{S.cfg=d.exists?d.data():{};render()},e=>console.error(e));
 }
+let ballotsOn=false;
+function startBallots(){if(ballotsOn||!S.admin)return;ballotsOn=true;db.collection('ballots').onSnapshot(s=>{S.ballots=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{console.error(e);ballotsOn=false})}
 let votersOn=false;
 function startVoters(){if(votersOn||!S.admin)return;votersOn=true;db.collection('voters').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data().email||''});S.emails=m;render()},e=>{console.error(e);votersOn=false})}
 function startNotes(){if(notesOn||!S.admin)return;notesOn=true;db.collection('notes').onSnapshot(s=>{const m={};s.docs.forEach(d=>Object.assign(m,d.data()));S.notes=m;render()},e=>{console.error(e);notesOn=false})}
@@ -707,7 +776,7 @@ onAuthStateChanged(auth,async u=>{
   S.uid=u.uid;S.email=u.email||null;S.admin=false;
   if(u.email){try{S.admin=(await getDoc(doc(fs,'admins',u.email.toLowerCase()))).exists()}catch(e){console.error(e)}}
   try{const d=await db.doc('voters/'+u.uid).get();S.myEmail=d.exists?(d.data().email||''):''}catch(e){S.myEmail=''}
-  start();startNotes();startVoters();render();
+  start();startNotes();startVoters();startBallots();render();
 });
 $('#lg-google').addEventListener('click',async()=>{const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))await signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')toast('Sign-in failed ('+(e.code||'unknown error')+').')}});
 const out=async()=>{await signOut(auth);location.href='/'};

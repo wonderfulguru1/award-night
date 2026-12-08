@@ -2,9 +2,12 @@
 
 The ECEWS Abuja End of the Year Award site. Data is stored in Firebase (Firestore) and the site is hosted on Vercel.
 
-- `/` — the landing page: nominate colleagues in each of the 19 award categories
-- `/suggest` — the category suggestion page with the word map (hidden: not linked from the landing page)
-- `/admin` — the admin page (Google sign-in, admins only): review suggestions, see all nominations, download them as CSV
+- `/` — the landing page: vote for one staff member in each of the 19 award categories (email required first; votes are final)
+- `/nominate` — the nomination page (hidden: not linked from the landing page)
+- `/suggest` — the category suggestion page with the word map (hidden)
+- `/admin` — the admin page (Google sign-in, admins only): live results, votes CSV, nominations, suggestions
+
+Staff who can be voted for are in the `STAFF` list in `index.html`.
 
 ## Changing the award categories
 
