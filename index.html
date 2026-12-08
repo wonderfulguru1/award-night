@@ -237,6 +237,10 @@ fieldset.pick legend{padding:0;margin-bottom:6px;font-weight:600;font-size:14px}
 .rgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 @media(max-width:860px){.vrow{grid-template-columns:44px minmax(0,1fr);gap:12px 14px;padding:16px}.vact{grid-column:1/-1}}
 @media(max-width:420px){.vpick{flex-direction:column}.vpick button{width:100%}}
+
+/* email gate before voting */
+.gate{max-width:640px;margin:8px auto 0;padding:clamp(22px,4vw,36px)}
+.gate h3{font-size:clamp(22px,2vw,28px);font-weight:800}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -289,21 +293,28 @@ pre,.scroll{overflow-x:auto}
 </section>
 
 <section id="v-vote" hidden>
-  <div class="card nomhead">
-    <div class="nh-top">
-      <div><h3>Cast your votes</h3><p class="mute small" id="vt-text" style="margin:4px 0 0"></p></div>
-      <div class="nm-stats" id="vt-stats"></div>
-    </div>
-    <div class="track" style="margin-top:14px"><i id="vt-progress" style="width:0%"></i></div>
-    <form id="vt-emailform" class="emailbar">
-      <label><span class="lbl">Your email <span class="req" aria-hidden="true">*</span> <span class="mute small">(needed before you can vote)</span></span>
-        <div class="pillrow"><input id="vt-email" type="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="name@example.com"><button class="pri" type="submit" id="vt-email-save">Start voting</button></div>
-        <span class="mute small" style="font-weight:400">Staff: use your preferred email. Not a staff member? Use your external email. Only the organisers can see it.</span></label>
+  <div class="card gate" id="vt-gate" hidden>
+    <h3>Enter your email to vote</h3>
+    <p class="mute" style="margin:6px 0 18px">Staff: use your preferred email. Not a staff member? Use your external email. Only the organisers can see it.</p>
+    <form id="vt-emailform">
+      <label><span class="lbl">Your email <span class="req" aria-hidden="true">*</span></span>
+        <div class="pillrow"><input id="vt-email" type="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="name@example.com"><button class="pri" type="submit" id="vt-email-save">Start voting</button></div></label>
     </form>
-    <p class="small" id="vt-asyou" hidden style="margin:12px 0 0"></p>
+    <p class="small" id="vt-cancel-wrap" hidden style="margin:12px 0 0"><button class="link" type="button" id="vt-cancel-email">Cancel and go back to voting</button></p>
   </div>
-  <p class="hint" id="vt-closed" hidden style="margin-top:14px">Voting is closed. Thank you to everyone who voted.</p>
-  <ol class="vrows" id="vt-rows"></ol>
+  <p class="mute" id="vt-loading" style="text-align:center;padding:40px 0">Loading…</p>
+  <div id="vt-main" hidden>
+    <div class="card nomhead">
+      <div class="nh-top">
+        <div><h3>Cast your votes</h3><p class="mute small" id="vt-text" style="margin:4px 0 0"></p></div>
+        <div class="nm-stats" id="vt-stats"></div>
+      </div>
+      <div class="track" style="margin-top:14px"><i id="vt-progress" style="width:0%"></i></div>
+      <p class="small" id="vt-asyou" style="margin:12px 0 0"></p>
+    </div>
+    <p class="hint" id="vt-closed" hidden style="margin-top:14px">Voting is closed. Thank you to everyone who voted.</p>
+    <ol class="vrows" id="vt-rows"></ol>
+  </div>
 </section>
 
 <section id="v-nominate" hidden>
@@ -540,20 +551,21 @@ function rDash(){
 
 function rVote(){
   const open=phases().vote||S.admin,mine=myBallot()?.votes||{},done=AWARDS.filter(a=>mine[a.id]).length,ready=!!S.myEmail;
+  const gate=S.authReady&&(!ready||!!S.editEmail);
+  $('#vt-loading').hidden=!!S.authReady;$('#vt-gate').hidden=!gate;$('#vt-main').hidden=!S.authReady||gate;
+  $('#vt-cancel-wrap').hidden=!(ready&&S.editEmail);
+  if(gate){if(document.activeElement!==$('#vt-email')&&!$('#vt-email').value)$('#vt-email').value=S.myEmail||'';return}
   $('#vt-closed').hidden=open;
   $('#vt-text').textContent=done===AWARDS.length?`You've voted in all ${AWARDS.length} categories. Thank you!`:done?`You've voted in ${done} of ${AWARDS.length} categories. Votes are final once cast.`:`Choose one colleague for each of the ${AWARDS.length} awards. Votes are final once cast.`;
   $('#vt-progress').style.width=Math.round(done/AWARDS.length*100)+'%';
   $('#vt-stats').innerHTML=`<div class="stat"><b>${done}/${AWARDS.length}</b><span>Your votes</span></div>`;
-  $('#vt-emailform').hidden=ready&&!S.editEmail;
-  if(document.activeElement!==$('#vt-email')&&!$('#vt-email').value)$('#vt-email').value=S.myEmail||'';
-  $('#vt-asyou').hidden=!ready||!!S.editEmail;
-  if(ready)$('#vt-asyou').innerHTML=`Voting as <b>${esc(S.myEmail)}</b> <button class="link" type="button" id="vt-change-email">Change email</button>`;
+  $('#vt-asyou').innerHTML=`Voting as <b>${esc(S.myEmail)}</b> <button class="link" type="button" id="vt-change-email">Change email</button>`;
   const opts=STAFF.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
   $('#vt-rows').innerHTML=AWARDS.map((a,i)=>{const m=mine[a.id];let act;
     if(m)act=`<div class="voted"><span class="tag ok">✓ You voted</span><b>${esc(m.n)}</b><span class="small mute">${esc(fmt(m.at))}</span></div>`;
     else if(!open)act='<span class="small mute">Voting is closed.</span>';
     else if(S.confirm===a.id&&S.pick[a.id])act=`<div class="vconfirm"><span class="small">Vote for <b>${esc(S.pick[a.id])}</b>? This can't be changed.</span><div class="row" style="gap:8px"><button class="gold" data-cast="${esc(a.id)}">Confirm vote</button><button class="link" data-cancel>Cancel</button></div></div>`;
-    else act=`<div class="vpick"><select class="vsel" data-c="${esc(a.id)}" aria-label="Choose your vote for ${esc(a.name)}" ${ready?'':'disabled'}><option value="">${ready?'Choose a staff member…':'Enter your email above first'}</option>${opts}</select><button class="pri" data-ask="${esc(a.id)}" ${ready&&S.pick[a.id]?'':'disabled'}>Vote</button></div>`;
+    else act=`<div class="vpick"><select class="vsel" data-c="${esc(a.id)}" aria-label="Choose your vote for ${esc(a.name)}"><option value="">Choose a staff member…</option>${opts}</select><button class="pri" data-ask="${esc(a.id)}" ${S.pick[a.id]?'':'disabled'}>Vote</button></div>`;
     return`<li class="vrow ${m?'done':''}"><span class="vnum">${i+1}</span><div class="vinfo"><h3>${esc(a.name)}</h3><p class="mute small">${esc(a.desc)}</p></div><div class="vact">${act}</div></li>`}).join('');
   for(const sel of $$('#vt-rows .vsel'))sel.value=S.pick[sel.dataset.c]||'';
 }
@@ -646,7 +658,8 @@ function parseLine(l){const d=l.includes('\t')?'\t':',',out=[];let cur='',inq=fa
 addEventListener('hashchange',render);
 $('#vt-rows').addEventListener('change',e=>{const s=e.target.closest('.vsel');if(!s)return;S.pick[s.dataset.c]=s.value;S.confirm=null;render()});
 $('#v-vote').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='vt-change-email'){S.editEmail=true;render();$('#vt-email').focus();return}
+  if(b.id==='vt-change-email'){S.editEmail=true;$('#vt-email').value=S.myEmail||'';render();$('#vt-email').focus();return}
+  if(b.id==='vt-cancel-email'){S.editEmail=false;render();return}
   if(b.dataset.ask){if(!S.pick[b.dataset.ask])return;S.confirm=b.dataset.ask;render()}
   else if('cancel'in b.dataset){S.confirm=null;render()}
   else if(b.dataset.cast){const c=b.dataset.cast,n=S.pick[c],mb=myBallot();if(S.busy||!n||!STAFF.includes(n)||mb?.votes?.[c])return;
@@ -660,7 +673,7 @@ $('#vt-emailform').addEventListener('submit',async e=>{e.preventDefault();const 
   if(!S.uid){toast('Still connecting. Please try again in a moment.');return}
   if(email===S.myEmail){S.editEmail=false;render();return}
   const btn=$('#vt-email-save');btn.disabled=true;
-  try{await db.doc('voters/'+S.uid).set({email,at:now()});S.myEmail=email;S.editEmail=false;toast('Thanks! You can now vote.')}
+  try{await db.doc('voters/'+S.uid).set({email,at:now()});S.myEmail=email;S.editEmail=false;toast('Thanks! You can now vote.');scrollTo({top:0})}
   catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your email could not be saved yet. Please ask the organisers to publish the latest database rules.':'Could not save. Please check your connection and try again.')}
   btn.disabled=false;render()});
 const ndlg=$('#n-dialog');
@@ -776,6 +789,7 @@ onAuthStateChanged(auth,async u=>{
   S.uid=u.uid;S.email=u.email||null;S.admin=false;
   if(u.email){try{S.admin=(await getDoc(doc(fs,'admins',u.email.toLowerCase()))).exists()}catch(e){console.error(e)}}
   try{const d=await db.doc('voters/'+u.uid).get();S.myEmail=d.exists?(d.data().email||''):''}catch(e){S.myEmail=''}
+  S.authReady=true;
   start();startNotes();startVoters();startBallots();render();
 });
 $('#lg-google').addEventListener('click',async()=>{const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))await signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')toast('Sign-in failed ('+(e.code||'unknown error')+').')}});
