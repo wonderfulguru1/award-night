@@ -256,6 +256,8 @@ body.gated .hcopy .sub{font-size:clamp(15px,1.3vw,18px)!important;max-width:52ch
 body.gated .gate{max-width:min(1040px,94vw)}
 #vt-emailform{max-width:none}
 @media(max-width:760px){body.gated .hero{grid-template-columns:1fr!important}}
+
+.err{color:#ff9a9a;background:rgba(255,90,90,.08);border:1px solid rgba(255,120,120,.3);border-radius:12px;padding:10px 14px;margin:12px 0 0;font-size:14px}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -310,11 +312,12 @@ pre,.scroll{overflow-x:auto}
 <section id="v-vote" hidden>
   <div class="card gate" id="vt-gate" hidden>
     <h3>Enter your email to vote</h3>
-    <p class="mute" style="margin:6px 0 18px">Staff: use your preferred email. Not a staff member? Use your external email. Only the organisers can see it.</p>
+    <p class="mute" style="margin:6px 0 18px">Use your ECEWS email (ending in <b>@ecews.org</b>). Not a staff member? Use the email the organisers approved for you. Only the organisers can see it.</p>
     <form id="vt-emailform">
       <label><span class="lbl">Your email <span class="req" aria-hidden="true">*</span></span>
-        <div class="pillrow"><input id="vt-email" type="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="name@example.com"><button class="pri" type="submit" id="vt-email-save">Start voting</button></div></label>
+        <div class="pillrow"><input id="vt-email" type="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="yourname@ecews.org"><button class="pri" type="submit" id="vt-email-save">Start voting</button></div></label>
     </form>
+    <p class="err" id="vt-email-err" role="alert" hidden></p>
     <p class="small" id="vt-cancel-wrap" hidden style="margin:12px 0 0"><button class="link" type="button" id="vt-cancel-email">Cancel and go back to voting</button></p>
   </div>
   <p class="mute" id="vt-loading" style="text-align:center;padding:40px 0">Loading…</p>
@@ -405,6 +408,15 @@ pre,.scroll{overflow-x:auto}
         <label style="display:flex;flex-direction:row;gap:8px"><input type="checkbox" id="cfg-results"> Show live results to everyone</label>
       </div>
     </div>
+  </div>
+
+  <div class="sec"><h3>Approved external emails</h3>
+    <p class="mute small">Anyone with an <b>@ecews.org</b> email can vote. Add other emails here to let them vote too.</p>
+    <div class="form" style="max-width:640px">
+      <label>Emails to approve <span class="mute small">(one per line, or separated by commas)</span><textarea id="al-text" placeholder="guest.one@gmail.com&#10;partner@example.org"></textarea></label>
+      <div class="row"><button class="pri" id="al-add" type="button">Approve emails</button><span class="small mute" id="al-result"></span></div>
+    </div>
+    <ul class="list" id="al-list" style="max-width:640px"></ul>
   </div>
 
   <div class="sec"><div class="row" style="justify-content:space-between"><h3>Live results</h3><button id="a-votes-csv" type="button">Download votes (CSV)</button></div>
@@ -500,6 +512,10 @@ let user=null;const dl=true;
 const VIEWS=['dashboard','vote','nominate','suggest','login','admin','audit'];
 // Staff who can be nominated. Edit this list to add or remove people.
 const STAFF=["Sharon Jacob", "Nnamdi Okeke", "Peter Abojeh", "Maria Cosmas", "Hamidat Abisola Ajibade", "Inedu Abutu", "Patrick Okoh", "Pricilla Emem Wills", "Zainab Wealth", "Jude Sarafa", "Daniel Onirinwa", "Innocent Onyekwelu", "Godwin Asuquo", "Chiedozie Anunobi", "Favour Chima", "Rukkayah Aminu", "Oloruntobi Awofolaju", "Fanen Rahel", "Bukola Ademoluti", "Adimanyi Christy", "Uwabor Ukadike", "Obot Angela", "Ochedomi David Ekele", "Utibeabasi Xavier Etuk", "Enwere Ekeledirichukwu Nelson", "Nkemjika Uwakwe", "Nsikak-Abasi Effiong Okon", "Ephriam Ukonang", "Caleb Gwaza", "Iboro Anderson", "Rosemund Onuoha", "Okon Nsiffiok", "Theresa Akwagiobe", "Catherine Osho", "Daniel Boniface Inichinbia", "Okezie Onyedinachi", "Moses Asiozi", "Sharon Simpa", "Oluwapelumi Aliu", "Bolaji Ogungbemi", "Abraham Mmenyene", "Nneoma Onuoha", "Atim Idongesit Urua", "Temiye Oluseun", "Patrick Essien", "Ezekiel Onuh", "Bashir Malgwi", "Joachim Duile", "Opeoluwa Ola", "Chioma Law-Maduka", "Sekenimdeno Udomisor", "Peter Agada", "Emmanuel Esara"];
+const ECEWS_RE=/^[^@\s]+@([a-z0-9-]+\.)*ecews\.org$/;
+const EMAIL_RE=/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+async function emailAllowed(e){if(ECEWS_RE.test(e))return true;try{return(await db.doc('allowedEmails/'+e).get()).exists}catch(err){console.error(err);return false}}
+const NOT_ALLOWED='Sorry, this email can\'t vote. Please use your ECEWS email (ending in @ecews.org). If you are not a staff member, ask the organisers to approve your email.';
 const nomNames=n=>Array.isArray(n.names)?n.names:(n.name?[n.name]:[]);
 // The award categories. Edit this list to change what people can nominate for.
 const AWARDS=[{"id": "office-clown", "name": "Office Clown", "desc": "Goes to the one whose humor lights up even the longest Monday and turns stressful moments into laughter."}, {"id": "most-approachable", "name": "Most Approachable Staff", "desc": "Recognizes the colleague with an open door, a warm smile, and a listening ear, whom everyone feels comfortable reaching out to."}, {"id": "behind-the-scene-hero", "name": "Behind the Scene Hero", "desc": "Celebrates the quiet achiever who keeps things running smoothly without seeking the spotlight."}, {"id": "office-pastor", "name": "Office Pastor of the Year", "desc": "Awarded to the colleague whose prayer sessions feel like a full church service."}, {"id": "best-dressed-male", "name": "Best Dressed (Male)", "desc": "Goes to the gentleman whose sharp style, fit, and fashion sense make every day feel like a runway."}, {"id": "best-dressed-female", "name": "Best Dressed (Female)", "desc": "Goes to the lady whose sharp style, fit, and fashion sense make every day feel like a runway."}, {"id": "early-bird", "name": "Early Bird", "desc": "For the colleague who is at their desk before the day begins, making punctuality look effortless."}, {"id": "night-crawler", "name": "Office Night Crawler", "desc": "Goes to the dedicated soul who is often the last to leave, burning the midnight oil to get the job done."}, {"id": "office-foodie", "name": "Office Foodie", "desc": "For the colleague who never misses a good meal in the office, and could sometimes complete breakfast, lunch and dinner meals in the office."}, {"id": "longest-talker", "name": "Longest Talker in Meetings", "desc": "Awarded to the one who can turn a five-minute agenda item into a full-length presentation."}, {"id": "pantry-plug", "name": "The Pantry Plug Award", "desc": "Goes to the go-to person for snacks, drinks, and all things pantry, who always seems to know where the goodies are."}, {"id": "most-unbothered", "name": "Most Unbothered Staff", "desc": "Honors the colleague who stays calm and cool through deadlines, delays, and drama alike."}, {"id": "most-eloquent", "name": "Most Eloquent", "desc": "Recognizes the colleague whose command of words and polished delivery make every speech and conversation a pleasure."}, {"id": "ladies-man", "name": "Ladies Man", "desc": "A light-hearted nod to the gentleman whose charm and charisma make him a favorite among the ladies of the office."}, {"id": "prayer-attendee", "name": "Most Consistent Office Prayer Attendee", "desc": "Celebrates the colleague whose faithful presence at every prayer session reflects steadfast devotion."}, {"id": "ajala", "name": "Ajala of the Year", "desc": "Goes to the colleague with the most travels, trips, and adventures, who is always on the move and never found in the office for too long."}, {"id": "office-encyclopedia", "name": "Office Encyclopedia", "desc": "Recognizes the walking source of knowledge who has an answer, a fact, or a precedent for every question; dishing out high sounding words in their daily conversations."}, {"id": "good-samaritan", "name": "Good Samaritan Award", "desc": "Recognizes the colleague who consistently goes out of their way to help others in need, without expecting anything in return."}];
@@ -628,6 +644,7 @@ function groups(){const items=S.suggestions.filter(s=>s.status==='open').sort((a
   const g={};items.forEach((s,i)=>(g[f(i)]??=[]).push(s));return Object.values(g).sort((a,b)=>b.length-a.length)}
 
 function rAdmin(){
+  $('#al-list').innerHTML=(S.allowed||[]).map(a=>`<li><span>${esc(a.id)}</span><button class="link" data-unallow="${esc(a.id)}">Remove</button></li>`).join('')||'<li class="mute small">No external emails approved yet.</li>';
   {const t={};let votes=0;const voters=S.ballots.filter(b=>Object.keys(b.votes||{}).length);
    for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){(t[c]??={})[v.n]=(t[c][v.n]||0)+1;votes++}
    $('#a-votes-sum').textContent=`${votes} votes from ${voters.length} voter${voters.length===1?'':'s'}.`;
@@ -686,12 +703,14 @@ $('#v-vote').addEventListener('click',async e=>{const b=e.target.closest('button
     catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your vote could not be saved. Please ask the organisers to publish the latest database rules.':'Could not save your vote. Please check your connection and try again.')}
     S.busy=false;render()}});
 $('#vt-emailform').addEventListener('submit',async e=>{e.preventDefault();const email=$('#vt-email').value.trim().toLowerCase();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){toast('Please enter a valid email address.');$('#vt-email').focus();return}
+  const err=m=>{$('#vt-email-err').textContent=m;$('#vt-email-err').hidden=!m};err('');
+  if(!EMAIL_RE.test(email)){err('Please enter a valid email address.');$('#vt-email').focus();return}
   if(!S.uid){toast('Still connecting. Please try again in a moment.');return}
   if(email===S.myEmail){S.editEmail=false;render();return}
   const btn=$('#vt-email-save');btn.disabled=true;
+  if(!await emailAllowed(email)){btn.disabled=false;err(NOT_ALLOWED);$('#vt-email').focus();return}
   try{await db.doc('voters/'+S.uid).set({email,at:now()});S.myEmail=email;S.editEmail=false;toast('Thanks! You can now vote.');scrollTo({top:0})}
-  catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your email could not be saved yet. Please ask the organisers to publish the latest database rules.':'Could not save. Please check your connection and try again.')}
+  catch(e2){console.error(e2);err(e2&&e2.code==='permission-denied'?NOT_ALLOWED:'Could not save. Please check your connection and try again.')}
   btn.disabled=false;render()});
 const ndlg=$('#n-dialog');
 S.picks=new Set();
@@ -721,6 +740,7 @@ $('#n-form').addEventListener('submit',async e=>{e.preventDefault();const cid=S.
   if(!S.uid){toast('Still connecting. Please try again in a moment.');return}
   if(!(phases().nominate||S.admin)){toast('Nominations are closed.');return}
   if(S.busy)return;S.busy=true;const btn=$('#n-submit');btn.disabled=true;const had=!!myNom(cid);
+  if(email!==S.myEmail&&!await emailAllowed(email)){S.busy=false;btn.disabled=false;toast(NOT_ALLOWED);$('#n-email').focus();return}
   if(email!==S.myEmail){try{await db.doc('voters/'+S.uid).set({email,at:now()});S.myEmail=email}catch(err){console.error(err);S.busy=false;btn.disabled=false;toast(err&&err.code==='permission-denied'?'Your email could not be saved yet. Please ask the organisers to publish the latest database rules.':'Could not save. Please check your connection and try again.');return}}
   try{await db.doc('nominations/'+S.uid+'_'+cid).set({categoryId:cid,names,reason,by:S.uid,at:now()});ndlg.close();toast(names.length===1?`Thank you! ${names[0]} is nominated for ${a.name}.`:`Thank you! You nominated ${names.length} people for ${a.name}.`)}
   catch(err){console.error(err);toast(err&&err.code==='permission-denied'?(had?'Your nomination could not be changed. Please ask the organisers to update the database rules.':'Not allowed. Please reload the page and try again.'):'Could not save. Please check your connection and try again.')}
@@ -782,6 +802,13 @@ $('#a-votes-csv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').rep
   rows.sort((x,y)=>AWARDS.findIndex(a=>a.name===x[0])-AWARDS.findIndex(a=>a.name===y[0])||String(x[1]).localeCompare(String(y[1])));
   const out=[['Category','Voted for','Voter email','Time (ISO)'].map(q).join(','),...rows.map(r=>r.map(q).join(','))].join('\n');
   const u=URL.createObjectURL(new Blob([out],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='votes-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
+$('#al-add').addEventListener('click',async()=>{const list=[...new Set($('#al-text').value.toLowerCase().split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))];
+  const bad=list.filter(x=>!EMAIL_RE.test(x)),good=list.filter(x=>EMAIL_RE.test(x)&&!ECEWS_RE.test(x));
+  if(!good.length){$('#al-result').textContent=bad.length?`Not valid: ${bad.join(', ')}`:'Nothing to add (ECEWS emails are already allowed).';return}
+  $('#al-add').disabled=true;
+  const ok=await save(()=>Promise.all(good.map(e=>db.doc('allowedEmails/'+e).set({addedBy:S.email||'',at:now()}))));
+  $('#al-add').disabled=false;if(ok){$('#al-text').value='';$('#al-result').textContent=`Approved ${good.length} email${good.length===1?'':'s'}.`+(bad.length?` Not valid: ${bad.join(', ')}`:'')}});
+$('#al-list').addEventListener('click',async e=>{const b=e.target.closest('[data-unallow]');if(!b)return;await save(()=>db.doc('allowedEmails/'+b.dataset.unallow).delete(),'Email removed.')});
 $('#au-cat').addEventListener('change',render);$('#au-q').addEventListener('input',render);
 $('#au-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());toast('Audit CSV copied.')}catch(e){toast('Copy was blocked by the browser.')}});
 $('#au-dl').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='vote-audit-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
@@ -796,6 +823,8 @@ function start(){if(started)return;started=true;
     db.collection(name).onSnapshot(s=>{S[name]=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;clearTimeout(tm);banner('');render()},e=>{console.error(e);clearTimeout(tm);banner('Could not load the data. Check that Firestore is set up and the rules are published (see the README).')});
   db.doc('config/settings').onSnapshot(d=>{S.cfg=d.exists?d.data():{};render()},e=>console.error(e));
 }
+let allowOn=false;
+function startAllowed(){if(allowOn||!S.admin)return;allowOn=true;db.collection('allowedEmails').onSnapshot(s=>{S.allowed=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.id.localeCompare(b.id));render()},e=>{console.error(e);allowOn=false})}
 let ballotsOn=false;
 function startBallots(){if(ballotsOn||!S.admin)return;ballotsOn=true;db.collection('ballots').onSnapshot(s=>{S.ballots=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{console.error(e);ballotsOn=false})}
 let votersOn=false;
@@ -806,8 +835,9 @@ onAuthStateChanged(auth,async u=>{
   S.uid=u.uid;S.email=u.email||null;S.admin=false;
   if(u.email){try{S.admin=(await getDoc(doc(fs,'admins',u.email.toLowerCase()))).exists()}catch(e){console.error(e)}}
   try{const d=await db.doc('voters/'+u.uid).get();S.myEmail=d.exists?(d.data().email||''):''}catch(e){S.myEmail=''}
+  if(S.myEmail&&!(await emailAllowed(S.myEmail))){$('#vt-email').value=S.myEmail;$('#vt-email-err').textContent=NOT_ALLOWED;$('#vt-email-err').hidden=false;S.myEmail=''}
   S.authReady=true;
-  start();startNotes();startVoters();startBallots();render();
+  start();startNotes();startVoters();startBallots();startAllowed();render();
 });
 $('#lg-google').addEventListener('click',async()=>{const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))await signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')toast('Sign-in failed ('+(e.code||'unknown error')+').')}});
 const out=async()=>{await signOut(auth);location.href='/'};

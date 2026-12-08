@@ -4,6 +4,12 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function email() { return request.auth.token.email.lower(); }
+    // Who may vote: any @ecews.org email, or an email an admin has approved.
+    function allowedEmail(e) {
+      return e is string
+        && (e.matches('^[^@\\s]+@([a-z0-9-]+\\.)*ecews\\.org$')
+            || exists(/databases/$(database)/documents/allowedEmails/$(e)));
+    }
     function isAdmin() {
       return signedIn()
         && request.auth.token.email != null
@@ -41,6 +47,12 @@ service cloud.firestore {
       allow write: if signedIn() && request.auth.uid == uid;
     }
 
+    // Approved external emails: admins manage the list; a signed-in visitor can only check one address.
+    match /allowedEmails/{e} {
+      allow get: if signedIn();
+      allow list, write: if isAdmin();
+    }
+
     // Nominator emails: private. Only the person themselves and admins can read them.
     match /voters/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
@@ -48,7 +60,7 @@ service cloud.firestore {
         && request.auth.uid == uid
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 200
-        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+        && allowedEmail(request.resource.data.email);
       allow delete: if isAdmin();
     }
 
@@ -75,12 +87,14 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.votes is map
-        && exists(/databases/$(database)/documents/voters/$(uid));
+        && exists(/databases/$(database)/documents/voters/$(uid))
+        && allowedEmail(get(/databases/$(database)/documents/voters/$(uid)).data.email);
       allow update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.votes is map
         && request.resource.data.votes.diff(resource.data.votes).removedKeys().size() == 0
-        && request.resource.data.votes.diff(resource.data.votes).changedKeys().size() == 0;
+        && request.resource.data.votes.diff(resource.data.votes).changedKeys().size() == 0
+        && allowedEmail(get(/databases/$(database)/documents/voters/$(uid)).data.email);
       allow delete: if false;
     }
   }
