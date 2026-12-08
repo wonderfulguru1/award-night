@@ -710,7 +710,7 @@ $('#vt-emailform').addEventListener('submit',async e=>{e.preventDefault();const 
   const btn=$('#vt-email-save');btn.disabled=true;
   if(!await emailAllowed(email)){btn.disabled=false;err(NOT_ALLOWED);$('#vt-email').focus();return}
   try{await db.doc('voters/'+S.uid).set({email,at:now()});S.myEmail=email;S.editEmail=false;toast('Thanks! You can now vote.');scrollTo({top:0})}
-  catch(e2){console.error(e2);err(e2&&e2.code==='permission-denied'?NOT_ALLOWED:'Could not save. Please check your connection and try again.')}
+  catch(e2){console.error(e2);err(e2&&e2.code==='permission-denied'?'Your email is allowed, but the database refused to save it. Organisers: publish the latest firestore.rules in Firebase → Firestore Database → Rules, then try again.':'Could not save ('+(e2&&e2.code||'unknown error')+'). Please check your connection and try again.')}
   btn.disabled=false;render()});
 const ndlg=$('#n-dialog');
 S.picks=new Set();
