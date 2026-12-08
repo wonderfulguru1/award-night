@@ -204,6 +204,17 @@ main.band{padding-inline:max(2.5vw,14px)}
 @media(max-width:1150px){.ncards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:820px){.ncards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}}
 @media(max-width:540px){.ncards{grid-template-columns:1fr!important}}
+
+/* staff picker */
+fieldset.pick{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+fieldset.pick legend{padding:0;margin-bottom:6px;font-weight:600;font-size:14px}
+.plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:min(34vh,280px);overflow:auto;padding:4px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.03)}
+.pi{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;font-weight:400!important;font-size:15px!important;cursor:pointer;min-height:42px}
+.pi:hover{background:rgba(255,255,255,.06)}.pi.on{background:rgba(95,227,169,.14)}
+.pi input{width:18px;height:18px;flex:none;accent-color:#5fe3a9}
+.picked{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:24px}
+.chip-x{min-height:32px;padding:0 12px;font-size:13px;font-weight:600;background:rgba(95,227,169,.16);border-color:rgba(95,227,169,.45);color:#d9fff0}
+@media(max-width:520px){.plist{grid-template-columns:1fr}}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){nav a{padding:10px 11px;font-size:14px}.crest svg{width:46px;height:46px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -276,9 +287,14 @@ pre,.scroll{overflow-x:auto}
       <p class="mute" id="ndlg-desc" style="margin:8px 0 18px"></p>
       <form id="n-form" class="sbox">
         <label><span class="lbl">Your email <span class="req" aria-hidden="true">*</span></span><div class="pillrow"><input id="n-email" type="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="name@example.com"></div><span class="mute small" style="font-weight:400">Staff: use your preferred email. Not a staff member? Use your external email. Only the organisers can see it.</span></label>
-        <label><span class="lbl">Who are you nominating? <span class="req" aria-hidden="true">*</span></span><div class="pillrow"><input id="n-name" required maxlength="120" autocomplete="off" placeholder="Their full name"></div></label>
+        <fieldset class="pick">
+          <legend class="lbl">Who are you nominating? <span class="req" aria-hidden="true">*</span> <span class="mute small">(choose one or more)</span></legend>
+          <div class="pillrow"><input id="n-search" type="search" autocomplete="off" aria-label="Search staff by name" placeholder="Search staff by name"></div>
+          <div class="picked" id="n-picked" aria-live="polite"></div>
+          <div class="plist" id="n-list" role="group" aria-label="Staff"></div>
+        </fieldset>
         <label><span class="lbl">Why do they deserve it? <span class="mute small">(optional)</span></span><textarea id="n-reason" maxlength="600" placeholder="A line or two about why they fit this award"></textarea></label>
-        <p class="mute small" style="margin:0">One nominee per category. You can change your pick while nominations are open.</p>
+        <p class="mute small" style="margin:0">You can pick more than one person, and change your picks while nominations are open.</p>
         <div class="row" style="justify-content:flex-end;margin-top:4px"><button type="button" id="cancel-nom">Cancel</button><button class="pri" type="submit" id="n-submit">Submit nomination</button></div>
       </form>
     </div>
@@ -416,6 +432,9 @@ const wrapDoc=r=>({id:r.id,path:r.path,get:async()=>snapDoc(await getDoc(r)),set
 const db={doc:p=>wrapDoc(doc(fs,p)),collection:p=>{const c=collection(fs,p);return{doc:id=>wrapDoc(id?doc(c,id):doc(c)),add:d=>addDoc(c,d).then(wrapDoc),onSnapshot:(cb,er)=>onSnapshot(c,s=>cb({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:s.metadata}),er)}}};
 let user=null;const dl=true;
 const VIEWS=['dashboard','vote','nominate','suggest','login','admin','audit'];
+// Staff who can be nominated. Edit this list to add or remove people.
+const STAFF=["Sharon Jacob", "Nnamdi Okeke", "Peter Abojeh", "Maria Cosmas", "Hamidat Abisola Ajibade", "Inedu Abutu", "Patrick Okoh", "Pricilla Emem Wills", "Zainab Wealth", "Jude Sarafa", "Daniel Onirinwa", "Innocent Onyekwelu", "Godwin Asuquo", "Chiedozie Anunobi", "Favour Chima", "Rukkayah Aminu", "Oloruntobi Awofolaju", "Fanen Rahel", "Bukola Ademoluti", "Adimanyi Christy", "Uwabor Ukadike", "Obot Angela", "Ochedomi David Ekele", "Utibeabasi Xavier Etuk", "Enwere Ekeledirichukwu Nelson", "Nkemjika Uwakwe", "Nsikak-Abasi Effiong Okon", "Ephriam Ukonang", "Caleb Gwaza", "Iboro Anderson", "Rosemund Onuoha", "Okon Nsiffiok", "Theresa Akwagiobe", "Catherine Osho", "Daniel Boniface Inichinbia", "Okezie Onyedinachi", "Moses Asiozi", "Sharon Simpa", "Oluwapelumi Aliu", "Bolaji Ogungbemi", "Abraham Mmenyene", "Nneoma Onuoha", "Atim Idongesit Urua", "Temiye Oluseun", "Patrick Essien", "Ezekiel Onuh", "Bashir Malgwi", "Joachim Duile", "Opeoluwa Ola", "Chioma Law-Maduka", "Sekenimdeno Udomisor", "Peter Agada", "Emmanuel Esara"];
+const nomNames=n=>Array.isArray(n.names)?n.names:(n.name?[n.name]:[]);
 // The award categories. Edit this list to change what people can nominate for.
 const AWARDS=[{"id": "office-clown", "name": "Office Clown", "desc": "Goes to the one whose humor lights up even the longest Monday and turns stressful moments into laughter."}, {"id": "most-approachable", "name": "Most Approachable Staff", "desc": "Recognizes the colleague with an open door, a warm smile, and a listening ear, whom everyone feels comfortable reaching out to."}, {"id": "behind-the-scene-hero", "name": "Behind the Scene Hero", "desc": "Celebrates the quiet achiever who keeps things running smoothly without seeking the spotlight."}, {"id": "office-pastor", "name": "Office Pastor of the Year", "desc": "Awarded to the colleague whose prayer sessions feel like a full church service."}, {"id": "best-dressed-male", "name": "Best Dressed (Male)", "desc": "Goes to the gentleman whose sharp style, fit, and fashion sense make every day feel like a runway."}, {"id": "best-dressed-female", "name": "Best Dressed (Female)", "desc": "Goes to the lady whose sharp style, fit, and fashion sense make every day feel like a runway."}, {"id": "early-bird", "name": "Early Bird", "desc": "For the colleague who is at their desk before the day begins, making punctuality look effortless."}, {"id": "night-crawler", "name": "Office Night Crawler", "desc": "Goes to the dedicated soul who is often the last to leave, burning the midnight oil to get the job done."}, {"id": "office-foodie", "name": "Office Foodie", "desc": "For the colleague who never misses a good meal in the office, and could sometimes complete breakfast, lunch and dinner meals in the office."}, {"id": "longest-talker", "name": "Longest Talker in Meetings", "desc": "Awarded to the one who can turn a five-minute agenda item into a full-length presentation."}, {"id": "pantry-plug", "name": "The Pantry Plug Award", "desc": "Goes to the go-to person for snacks, drinks, and all things pantry, who always seems to know where the goodies are."}, {"id": "most-unbothered", "name": "Most Unbothered Staff", "desc": "Honors the colleague who stays calm and cool through deadlines, delays, and drama alike."}, {"id": "most-eloquent", "name": "Most Eloquent", "desc": "Recognizes the colleague whose command of words and polished delivery make every speech and conversation a pleasure."}, {"id": "ladies-man", "name": "Ladies Man", "desc": "A light-hearted nod to the gentleman whose charm and charisma make him a favorite among the ladies of the office."}, {"id": "prayer-attendee", "name": "Most Consistent Office Prayer Attendee", "desc": "Celebrates the colleague whose faithful presence at every prayer session reflects steadfast devotion."}, {"id": "ajala", "name": "Ajala of the Year", "desc": "Goes to the colleague with the most travels, trips, and adventures, who is always on the move and never found in the office for too long."}, {"id": "office-encyclopedia", "name": "Office Encyclopedia", "desc": "Recognizes the walking source of knowledge who has an answer, a fact, or a precedent for every question; dishing out high sounding words in their daily conversations."}, {"id": "good-samaritan", "name": "Good Samaritan Award", "desc": "Recognizes the colleague who consistently goes out of their way to help others in need, without expecting anything in return."}, {"id": "generous-heart", "name": "Generous Heart Award (Merit Award)", "desc": "Awarded to the colleague whose giving spirit, in time, resources, and kindness, has blessed the whole team this year."}];
 const now=()=>new Date().toISOString();
@@ -494,16 +513,16 @@ function rVote(){
 
 function rNom(){
   const open=phases().nominate||S.admin,mine={},cnt={};
-  for(const n of S.nominations){cnt[n.categoryId]=(cnt[n.categoryId]||0)+1;if(n.by===S.uid)mine[n.categoryId]=n}
+  for(const n of S.nominations){cnt[n.categoryId]=(cnt[n.categoryId]||0)+nomNames(n).length;if(n.by===S.uid)mine[n.categoryId]=n}
   const done=AWARDS.filter(a=>mine[a.id]).length,people=new Set(S.nominations.map(n=>n.by)).size;
   $('#nm-closed').hidden=open;
   $('#nm-progress-text').textContent=done?(done===AWARDS.length?`You've nominated in all ${AWARDS.length} categories. Thank you!`:`You've nominated in ${done} of ${AWARDS.length} categories.`):`${AWARDS.length} categories. Pick one and nominate the colleague who deserves it.`;
   if(S.myEmail)$('#nm-progress-text').textContent+=` Nominating as ${S.myEmail}.`;
   $('#nm-progress').style.width=Math.round(done/AWARDS.length*100)+'%';
-  $('#nm-stats').innerHTML=[[S.nominations.length,'Nominations'],[people,'People taking part']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#nm-stats').innerHTML=[[S.nominations.reduce((s,n)=>s+nomNames(n).length,0),'Nominations'],[people,'People taking part']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   $('#nm-cards').innerHTML=AWARDS.map((a,i)=>{const m=mine[a.id],c=cnt[a.id]||0;return`<article class="ncard ${m?'done':''}">
     <span class="nn">Award ${i+1}</span><h3>${esc(a.name)}</h3><p class="mute small">${esc(a.desc)}</p>
-    <footer><span class="small mute">${c} nomination${c===1?'':'s'}</span>${m?`<span class="row" style="gap:6px"><span class="tag ok">Your pick: ${esc(m.name)}</span>${open?`<button class="link" data-nom="${esc(a.id)}">Change</button>`:''}</span>`:(open?`<button class="pri nbtn" data-nom="${esc(a.id)}">Nominate</button>`:'')}</footer></article>`}).join('');
+    <footer><span class="small mute">${c} nomination${c===1?'':'s'}</span>${m?`<span class="row" style="gap:6px"><span class="tag ok" title="${esc(nomNames(m).join(', '))}">${nomNames(m).length===1?'Your pick: '+esc(nomNames(m)[0]):'Your picks: '+nomNames(m).length+' people'}</span>${open?`<button class="link" data-nom="${esc(a.id)}">Change</button>`:''}</span>`:(open?`<button class="pri nbtn" data-nom="${esc(a.id)}">Nominate</button>`:'')}</footer></article>`}).join('');
 }
 
 function cluster(items){const par=items.map((_,i)=>i);const f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -546,8 +565,8 @@ function rAdmin(){
   $('#a-cats').innerHTML=C.map(c=>{const n=nomsIn(c.id).length,v=Object.values(t[c.id]||{}).reduce((a,b)=>a+b,0);return`<li><span><b>${esc(c.name)}</b><br><span class="small mute">${n} nominee${n===1?'':'s'} · ${v} vote${v===1?'':'s'}</span></span>${S.delcat===c.id?`<span class="row"><button class="link" data-delcat2="${esc(c.id)}">Delete it and its nominees</button><button class="link" data-cancel>Keep</button></span>`:`<button class="link" data-delcat="${esc(c.id)}">Delete</button>`}</li>`}).join('')||'<li class="mute">No categories yet.</li>';
   fillSelect($('#r-cat'),C.map(c=>[c.id,c.name]));
   fillSelect($('#b-cat'),[['','Use the category named on each line'],...C.map(c=>[c.id,'All into: '+c.name])]);
-  const byC={};for(const n of S.nominations){const k=nkey(n.name);((byC[n.categoryId]??={})[k]??={name:n.name,count:0,reasons:[]}).count++;if(n.reason)byC[n.categoryId][k].reasons.push(n.reason)}
-  $('#a-noms-sum').textContent=`${S.nominations.length} nominations from ${new Set(S.nominations.map(n=>n.by)).size} people. Same names are counted together.`;
+  const byC={};for(const n of S.nominations)for(const nm of nomNames(n)){const k=nkey(nm);((byC[n.categoryId]??={})[k]??={name:nm,count:0,reasons:[]}).count++;if(n.reason)byC[n.categoryId][k].reasons.push(n.reason)}
+  $('#a-noms-sum').textContent=`${S.nominations.reduce((s,n)=>s+nomNames(n).length,0)} nominations from ${new Set(S.nominations.map(n=>n.by)).size} people. Same names are counted together.`;
   $('#a-noms').innerHTML=C.filter(c=>byC[c.id]).map(c=>`<div class="card" style="margin-bottom:12px"><h3>${esc(c.name)}</h3><ul class="list">${Object.entries(byC[c.id]).sort((a,b)=>b[1].count-a[1].count).map(([k,x])=>{const on=S.nominees.some(n=>n.categoryId===c.id&&nkey(n.name)===k);return`<li><span><b>${esc(x.name)}</b> <span class="mute small">${x.count} nomination${x.count===1?'':'s'}</span>${x.reasons.slice(0,2).map(r=>`<br><span class="small mute">“${esc(r)}”</span>`).join('')}</span>${on?'<span class="tag ok">On ballot</span>':`<button data-addnom="${esc(c.id)}|${esc(k)}">Add to ballot</button>`}</li>`}).join('')}</ul></div>`).join('')||'<p class="mute">No nominations yet.</p>';
   $('#a-ballot').innerHTML=C.map(c=>{const ns=nomsIn(c.id);return`<p style="margin:12px 0 2px"><b>${esc(c.name)}</b></p><ul class="list">${ns.map(n=>`<li><span>${esc(n.name)}</span><button class="link" data-delnom="${esc(n.id)}">Remove</button></li>`).join('')||'<li class="mute small">No nominees.</li>'}</ul>`}).join('')||'<p class="mute">Add categories first.</p>';
 }
@@ -581,24 +600,35 @@ $('#v-vote').addEventListener('click',async e=>{const b=e.target.closest('button
   else if(b.dataset.cast){const c=b.dataset.cast,n=S.pick[c],mb=myBallot();if(S.busy||!n||mb?.votes?.[c])return;S.busy=true;b.disabled=true;const at=now();
     const ok=await save(()=>db.doc('ballots/'+S.uid).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at}),'Vote cast. Thank you!');S.busy=false;if(ok)S.confirm=null;render()}});
 const ndlg=$('#n-dialog');
+S.picks=new Set();
+function renderPick(){
+  const q=nkey($('#n-search').value),list=STAFF.filter(n=>!q||nkey(n).includes(q));
+  $('#n-list').innerHTML=list.length?list.map(n=>`<label class="pi ${S.picks.has(n)?'on':''}"><input type="checkbox" value="${esc(n)}" ${S.picks.has(n)?'checked':''}><span>${esc(n)}</span></label>`).join(''):'<p class="mute small" style="padding:10px">No staff match that search.</p>';
+  const ps=STAFF.filter(n=>S.picks.has(n));
+  $('#n-picked').innerHTML=ps.length?`<span class="small mute">${ps.length} selected:</span>`+ps.map(n=>`<button type="button" class="chip-x" data-unpick="${esc(n)}" aria-label="Remove ${esc(n)}">${esc(n)} <span aria-hidden="true">×</span></button>`).join(''):'<span class="small mute">Nobody selected yet.</span>';
+}
+$('#n-search').addEventListener('input',renderPick);
+$('#n-search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=$('#n-list input:not(:checked)');if(f){S.picks.add(f.value);$('#n-search').value='';renderPick();$('#n-search').focus()}}});
+$('#n-list').addEventListener('change',e=>{const c=e.target.closest('input[type=checkbox]');if(!c)return;c.checked?S.picks.add(c.value):S.picks.delete(c.value);const st=$('#n-list').scrollTop;renderPick();$('#n-list').scrollTop=st});
+$('#n-picked').addEventListener('click',e=>{const b=e.target.closest('[data-unpick]');if(!b)return;S.picks.delete(b.dataset.unpick);renderPick()});
 const myNom=cid=>S.nominations.find(n=>n.by===S.uid&&n.categoryId===cid);
 $('#nm-cards').addEventListener('click',e=>{const b=e.target.closest('[data-nom]');if(!b)return;const a=AWARDS.find(x=>x.id===b.dataset.nom);if(!a)return;
   S.nomCat=a.id;const m=myNom(a.id);
   $('#ndlg-num').textContent='Award '+(AWARDS.indexOf(a)+1)+' of '+AWARDS.length;$('#ndlg-title').textContent=a.name;$('#ndlg-desc').textContent=a.desc;
-  $('#n-email').value=S.myEmail||'';$('#n-name').value=m?.name||'';$('#n-reason').value=m?.reason||'';$('#n-submit').textContent=m?'Update nomination':'Submit nomination';
-  ndlg.showModal();(S.myEmail?$('#n-name'):$('#n-email')).focus()});
+  $('#n-email').value=S.myEmail||'';S.picks=new Set(m?nomNames(m).filter(x=>STAFF.includes(x)):[]);$('#n-search').value='';renderPick();$('#n-reason').value=m?.reason||'';$('#n-submit').textContent=m?'Update nomination':'Submit nomination';
+  ndlg.showModal();$('#n-list').scrollTop=0;(S.myEmail?$('#n-search'):$('#n-email')).focus()});
 $('#close-nom').addEventListener('click',()=>ndlg.close());$('#cancel-nom').addEventListener('click',()=>ndlg.close());
 ndlg.addEventListener('click',e=>{if(e.target===ndlg)ndlg.close()});
-$('#n-form').addEventListener('submit',async e=>{e.preventDefault();const cid=S.nomCat,a=AWARDS.find(x=>x.id===cid),name=$('#n-name').value.trim().replace(/\s+/g,' '),reason=$('#n-reason').value.trim();
+$('#n-form').addEventListener('submit',async e=>{e.preventDefault();const cid=S.nomCat,a=AWARDS.find(x=>x.id===cid),names=STAFF.filter(n=>S.picks.has(n)),reason=$('#n-reason').value.trim();
   const email=$('#n-email').value.trim().toLowerCase();
   if(!a)return;
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){toast('Please enter a valid email address.');$('#n-email').focus();return}
-  if(!name){toast('Please enter the name of the person you are nominating.');$('#n-name').focus();return}
+  if(!names.length){toast('Please choose at least one person to nominate.');$('#n-search').focus();return}
   if(!S.uid){toast('Still connecting. Please try again in a moment.');return}
   if(!(phases().nominate||S.admin)){toast('Nominations are closed.');return}
   if(S.busy)return;S.busy=true;const btn=$('#n-submit');btn.disabled=true;const had=!!myNom(cid);
   if(email!==S.myEmail){try{await db.doc('voters/'+S.uid).set({email,at:now()});S.myEmail=email}catch(err){console.error(err);S.busy=false;btn.disabled=false;toast(err&&err.code==='permission-denied'?'Your email could not be saved yet. Please ask the organisers to publish the latest database rules.':'Could not save. Please check your connection and try again.');return}}
-  try{await db.doc('nominations/'+S.uid+'_'+cid).set({categoryId:cid,name,reason,by:S.uid,at:now()});ndlg.close();toast(`Thank you! ${name} is nominated for ${a.name}.`)}
+  try{await db.doc('nominations/'+S.uid+'_'+cid).set({categoryId:cid,names,reason,by:S.uid,at:now()});ndlg.close();toast(names.length===1?`Thank you! ${names[0]} is nominated for ${a.name}.`:`Thank you! You nominated ${names.length} people for ${a.name}.`)}
   catch(err){console.error(err);toast(err&&err.code==='permission-denied'?(had?'Your nomination could not be changed. Please ask the organisers to update the database rules.':'Not allowed. Please reload the page and try again.'):'Could not save. Please check your connection and try again.')}
   S.busy=false;btn.disabled=false;render()});
 $('#s-name').addEventListener('input',similarHint);
@@ -628,8 +658,8 @@ $('#v-admin').addEventListener('click',async e=>{const b=e.target.closest('butto
   else if('cancel'in d){S.delcat=null;render()}
   else if(d.delcat2){const id=d.delcat2;S.delcat=null;await save(async()=>{await Promise.all(nomsIn(id).map(n=>db.doc('nominees/'+n.id).delete()));await db.doc('categories/'+id).delete()},'Category deleted.')}
   else if(d.delnom){await save(()=>db.doc('nominees/'+d.delnom).delete(),'Nominee removed.')}
-  else if(d.addnom){const[cid,k]=d.addnom.split('|');const ns=S.nominations.filter(n=>n.categoryId===cid&&nkey(n.name)===k);if(!ns.length)return;
-    await save(()=>db.collection('nominees').add({categoryId:cid,name:ns[0].name.trim(),blurb:(ns.find(n=>n.reason)?.reason||'').slice(0,140),at:now(),source:'nominated',nominations:ns.length}),`${ns[0].name} added to the ballot.`)}});
+  else if(d.addnom){const[cid,k]=d.addnom.split('|');const ns=S.nominations.filter(n=>n.categoryId===cid&&nomNames(n).some(x=>nkey(x)===k));if(!ns.length)return;const nm0=nomNames(ns[0]).find(x=>nkey(x)===k);
+    await save(()=>db.collection('nominees').add({categoryId:cid,name:nm0,blurb:(ns.find(n=>n.reason)?.reason||'').slice(0,140),at:now(),source:'nominated',nominations:ns.length}),`${nm0} added to the ballot.`)}});
 $('#a-merge').addEventListener('click',async()=>{const items=S.suggestions.filter(s=>S.sel.has(s.id));if(!items.length)return toast('Tick one or more suggestions first.');
   let into=$('#a-into').value,label=catName(into);
   if(into==='new'){label=$('#a-name').value.trim()||items[0].name;const ref=db.collection('categories').doc();if(!await save(()=>ref.set({name:label,description:noteOf(items.find(i=>noteOf(i))||{}),at:now(),from:items.map(i=>i.name)})))return;into=ref.id}
@@ -650,8 +680,8 @@ $('#b-load').addEventListener('click',async()=>{const fixed=$('#b-cat').value,li
   $('#b-load').disabled=true;let n=0;const ok=await save(async()=>{for(let i=0;i<add.length;i+=10){await Promise.all(add.slice(i,i+10).map(x=>db.collection('nominees').add(x)));n=Math.min(add.length,i+10)}});$('#b-load').disabled=false;
   $('#b-result').innerHTML=`<p class="tag ok">${n} nominee${n===1?'':'s'} loaded</p>${skip.map(s=>`<div class="mute">${esc(s)}</div>`).join('')}`;if(ok)$('#b-text').value=''});
 $('#a-noms-csv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[...S.nominations].sort((a,b)=>AWARDS.findIndex(x=>x.id===a.categoryId)-AWARDS.findIndex(x=>x.id===b.categoryId)||String(a.name).localeCompare(String(b.name)));
-  const out=[['Category','Nominee','Reason','Nominator email','Time (ISO)'].map(q).join(','),...rows.map(n=>[catName(n.categoryId)||n.categoryId,n.name,n.reason,S.emails[n.by]||'',n.at].map(q).join(','))].join('\n');
+  const rows=[...S.nominations].sort((a,b)=>AWARDS.findIndex(x=>x.id===a.categoryId)-AWARDS.findIndex(x=>x.id===b.categoryId)||String(nomNames(a)[0]).localeCompare(String(nomNames(b)[0])));
+  const out=[['Category','Nominee','Reason','Nominator email','Time (ISO)'].map(q).join(','),...rows.flatMap(n=>nomNames(n).map(nm=>[catName(n.categoryId)||n.categoryId,nm,n.reason,S.emails[n.by]||'',n.at].map(q).join(',')))].join('\n');
   const u=URL.createObjectURL(new Blob([out],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='nominations-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
 $('#au-cat').addEventListener('change',render);$('#au-q').addEventListener('input',render);
 $('#au-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());toast('Audit CSV copied.')}catch(e){toast('Copy was blocked by the browser.')}});

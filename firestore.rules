@@ -52,7 +52,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Nominations: one per person per category. The document ID is "<user id>_<category id>",
+    // Nominations: one document per person per category, holding the list of staff they picked. The document ID is "<user id>_<category id>",
     // so each person can only create or change their own nomination for each category.
     match /nominations/{id} {
       allow read: if true;
@@ -60,9 +60,9 @@ service cloud.firestore {
         && id == request.auth.uid + '_' + request.resource.data.categoryId
         && request.resource.data.by == request.auth.uid
         && request.resource.data.categoryId is string
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 120
+        && request.resource.data.names is list
+        && request.resource.data.names.size() > 0
+        && request.resource.data.names.size() <= 60
         && (!('reason' in request.resource.data) || (request.resource.data.reason is string && request.resource.data.reason.size() <= 600));
       allow update, delete: if isAdmin();
     }
