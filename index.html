@@ -335,6 +335,19 @@ dialog.vmodal{width:min(1880px,98vw)!important}
 .dmorebtn{white-space:nowrap;min-height:40px;padding:0 16px;font-size:14px}
 @media(max-width:1100px){.drow{grid-template-columns:minmax(0,1fr) auto}.dnames{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.dnames{grid-template-columns:1fr}.drow{padding:14px}}
+
+/* signed-in voter bar, top right */
+main.band{position:relative}
+.userbar{position:absolute;top:clamp(18px,3vw,40px);right:max(2.5vw,14px);display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:5;max-width:min(560px,calc(100% - 28px))}
+.ub-email{display:flex;align-items:center;gap:10px;min-width:0}
+.ub-dot{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;background:#5fe3a9;color:#05150e}
+.ub-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.ub-lbl{font-size:12px;color:var(--mute)}
+.ub-text b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ub-change{font-size:14px;padding:0 4px}
+.ub-out{min-height:42px;padding:0 20px;font-size:15px}
+@media(max-width:860px){.userbar{position:static;margin:0 0 14px auto;width:max-content}}
+@media(max-width:520px){.userbar{width:100%;max-width:none;border-radius:18px;margin-inline:0;flex-wrap:wrap;padding:10px 12px}.ub-email{flex:1 1 100%}.ub-text b{font-size:16px;white-space:normal;overflow-wrap:anywhere}.ub-change{margin-left:auto}}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -346,6 +359,7 @@ pre,.scroll{overflow-x:auto}
 <div id="banner" hidden></div>
 
 <main class="wrap band">
+<div class="userbar" id="vt-userbar" hidden></div>
 <nav class="anav" id="anav" aria-label="Admin menu" hidden>
   <div class="atabs"><a href="/admin/dashboard" data-tab="vdash">Vote page</a><a href="/admin" data-tab="admin">Settings</a></div>
   <div class="aright"><a href="/" class="small" style="color:var(--wine2)">Open voting site ↗</a><span class="mute small" id="a-who"></span><button class="link" id="a-out" type="button">Sign out</button></div>
@@ -679,6 +693,8 @@ function render(){
   S.gated=false;
   ({vdash:rVdash,login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
   $('#a-who').textContent=S.email||'';
+  const ub=v==='vote'&&!S.gated&&!!S.authReady&&!!S.myEmail;$('#vt-userbar').hidden=!ub;
+  if(ub)$('#vt-userbar').innerHTML=`<span class="ub-email" title="Voting as ${esc(S.myEmail)}"><span class="ub-dot" aria-hidden="true">${esc(S.myEmail[0].toUpperCase())}</span><span class="ub-text"><span class="ub-lbl">Voting as</span><b>${esc(S.myEmail)}</b></span></span><button class="link ub-change" type="button" id="vt-change-email">Change</button><button class="pri ub-out" type="button" id="vt-logout">Log out</button>`;
   $('#anav').hidden=!['admin','vdash'].includes(v);$$('#anav [data-tab]').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===v?'page':'false'));
   document.body.classList.toggle('gated',(v==='vote'&&!!S.gated)||v==='login');
 }
@@ -730,7 +746,7 @@ function rVote(){
   $('#vt-text').textContent=done===AWARDS.length?`You've voted in all ${AWARDS.length} categories. Thank you!`:done?`You've voted in ${done} of ${AWARDS.length} categories. Votes are final once cast.`:`Choose one colleague for each of the ${AWARDS.length} awards. Votes are final once cast.`;
   $('#vt-progress').style.width=Math.round(done/AWARDS.length*100)+'%';
   $('#vt-stats').innerHTML=`<div class="stat"><b>${done}/${AWARDS.length}</b><span>Your votes</span></div>`;
-  $('#vt-asyou').innerHTML=`Voting as <b>${esc(S.myEmail)}</b> <button class="link" type="button" id="vt-change-email">Change email</button> <span class="mute">·</span> <button class="link" type="button" id="vt-logout">Log out</button>`;
+  $('#vt-asyou').hidden=true;
   const opts=STAFF.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
   $('#vt-rows').innerHTML=AWARDS.map((a,i)=>{const m=mine[a.id];let act;
     if(m)act=`<div class="voted"><span class="tag ok">✓ You voted</span><b>${esc(m.n)}</b><span class="small mute">${esc(fmt(m.at))}</span></div>`;
@@ -847,7 +863,7 @@ $('#vd-form').addEventListener('submit',async e=>{e.preventDefault();const c=S.v
   try{await db.doc('ballots/'+S.uid).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at});vdlg.close();toast(`Vote cast for ${n}. Thank you!`)}
   catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your vote could not be saved. Please ask the organisers to publish the latest database rules.':'Could not save your vote. Please check your connection and try again.');renderVd()}
   S.busy=false;render()});
-$('#v-vote').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('#vt-change-email,#vt-cancel-email,#vt-logout');if(!b)return;
   if(b.id==='vt-change-email'){S.editEmail=true;$('#vt-email').value=S.myEmail||'';render();$('#vt-email').focus();return}
   if(b.id==='vt-cancel-email'){S.editEmail=false;render();return}
   if(b.id==='vt-logout'){b.disabled=true;signOut(auth).catch(()=>{}).finally(()=>location.replace('/'));return}});
