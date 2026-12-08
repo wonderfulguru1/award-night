@@ -629,7 +629,9 @@ const VIEWS=['dashboard','vote','nominate','suggest','login','admin','vdash','au
 const STAFF=["Sharon Jacob", "Nnamdi Okeke", "Peter Abojeh", "Maria Cosmas", "Hamidat Abisola Ajibade", "Inedu Abutu", "Patrick Okoh", "Pricilla Emem Wills", "Zainab Wealth", "Jude Sarafa", "Daniel Onirinwa", "Innocent Onyekwelu", "Godwin Asuquo", "Chiedozie Anunobi", "Favour Chima", "Rukkayah Aminu", "Oloruntobi Awofolaju", "Fanen Rahel", "Bukola Ademoluti", "Adimanyi Christy", "Uwabor Ukadike", "Obot Angela", "Ochedomi David Ekele", "Utibeabasi Xavier Etuk", "Enwere Ekeledirichukwu Nelson", "Nkemjika Uwakwe", "Nsikak-Abasi Effiong Okon", "Ephriam Ukonang", "Caleb Gwaza", "Iboro Anderson", "Rosemund Onuoha", "Okon Nsiffiok", "Theresa Akwagiobe", "Catherine Osho", "Daniel Boniface Inichinbia", "Okezie Onyedinachi", "Moses Asiozi", "Sharon Simpa", "Oluwapelumi Aliu", "Bolaji Ogungbemi", "Abraham Mmenyene", "Nneoma Onuoha", "Atim Idongesit Urua", "Temiye Oluseun", "Patrick Essien", "Ezekiel Onuh", "Bashir Malgwi", "Joachim Duile", "Opeoluwa Ola", "Chioma Law-Maduka", "Sekenimdeno Udomisor", "Peter Agada", "Emmanuel Esara"];
 const ECEWS_RE=/^[^@\s]+@([a-z0-9-]+\.)*ecews\.org$/;
 const EMAIL_RE=/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
-async function emailAllowed(e){if(ECEWS_RE.test(e))return true;try{return(await db.doc('allowedEmails/'+e).get()).exists}catch(err){console.error(err);return false}}
+// External emails approved by the organisers (also listed in firestore.rules).
+const PRE_APPROVED=["priscillawillz2002@gmail.com", "ppessien2470@gmail.com", "atimurua@gmail.com", "tobefavor5@gmail.com", "jacobsharon1994@gmail.com", "xavieretuk9@gmail.com"];
+async function emailAllowed(e){if(ECEWS_RE.test(e)||PRE_APPROVED.includes(e))return true;try{return(await db.doc('allowedEmails/'+e).get()).exists}catch(err){console.error(err);return false}}
 const NOT_ALLOWED='Sorry, this email can\'t vote. Please use your ECEWS email (ending in @ecews.org). If you are not a staff member, ask the organisers to approve your email.';
 const nomNames=n=>Array.isArray(n.names)?n.names:(n.name?[n.name]:[]);
 // The award categories. Edit this list to change what people can nominate for.
