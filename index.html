@@ -290,6 +290,27 @@ dialog.vmodal{width:min(1880px,98vw)!important}
 .vopt{font-size:21px!important;min-height:72px;padding:14px 16px;gap:14px}
 .vopt input{width:24px;height:24px}
 @media(max-width:680px){.vopt{font-size:18px!important;min-height:60px}}
+
+/* admin vote dashboard */
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:#f2f7f4;color:#06100c;font-weight:700;text-decoration:none}
+.dgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.dcard{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
+.dcard header{display:flex;justify-content:space-between;align-items:center}
+.dcard .nn{font-size:13px;font-weight:600;color:var(--wine2)}
+.dcard h3{font-size:21px;font-weight:800;line-height:1.15}
+.dtop{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;flex:1;align-content:start}
+.dtop li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.dtop li.lead{border-color:rgba(95,227,169,.55);background:rgba(95,227,169,.1)}
+.dpos{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:rgba(255,255,255,.08);color:var(--mute)}
+.dtop li.lead .dpos{background:#e9c46a;color:#2a1d00}
+.dname{flex:1;font-weight:600;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 9px;border-radius:99px;background:#ff4d5e;color:#fff;font-weight:800;font-size:15px;box-shadow:0 0 0 3px rgba(255,77,94,.18),0 4px 12px rgba(255,77,94,.35)}
+.dmore{align-self:flex-start;padding:0;font-size:15px}
+.dtable{overflow:auto;margin-top:14px;max-height:62vh;border-radius:16px;border:1px solid rgba(255,255,255,.1)}
+.dtable table{font-size:15px}.dtable th{position:sticky;top:0;background:#0f1a15;z-index:1}
+.dtable td.emails{display:flex;flex-wrap:wrap;gap:6px}
+.dtable td.emails span{padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.07);font-size:13px}
+@media(max-width:600px){.dtable td.emails{display:flow-root}.dtable td.emails span{display:inline-block;margin:2px 4px 2px 0}}
 [hidden]{display:none!important}
 pre,.scroll{overflow-x:auto}
 @media(max-width:760px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -443,7 +464,7 @@ pre,.scroll{overflow-x:auto}
 
 <section id="v-admin" hidden>
   <div class="row small" style="justify-content:space-between;margin:0 0 8px"><a href="/" style="color:var(--wine2)">← Back to the voting page</a><span><span id="a-who" class="mute"></span> <button class="link" id="a-out" type="button">Sign out</button></span></div>
-  <h2>Admin</h2>
+  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Admin</h2><a class="btnlink" href="/admin/dashboard">Open vote dashboard →</a></div>
   <div class="sec" style="margin-top:12px"><h3>Settings</h3>
     <div class="form">
       <label>Event name<input id="cfg-title" name="event-title" type="text" maxlength="80" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="ECEWS Abuja End of the Year Award"></label>
@@ -509,6 +530,26 @@ pre,.scroll{overflow-x:auto}
   </div>
 </section>
 
+<section id="v-vdash" hidden>
+  <div class="row small" style="justify-content:space-between;margin:0 0 10px"><a href="/admin" style="color:var(--wine2)">← Back to admin</a><span class="mute" id="vd-updated"></span></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;gap:16px">
+    <div><h2 style="margin:0">Vote dashboard</h2><p class="mute" style="margin:6px 0 0">Live standings for every award. Updates on its own as votes come in.</p></div>
+    <button id="vdb-csv" type="button">Download all votes (CSV)</button>
+  </div>
+  <div class="stats" id="vdb-stats"></div>
+  <div class="dgrid" id="vdb-cards"></div>
+  <dialog id="vdb-dialog" class="modal vmodal" aria-labelledby="vdb-title">
+    <div class="dlg vdlg">
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start">
+        <div><span class="pill" id="vdb-num"></span><h3 id="vdb-title" style="margin-top:10px"></h3><p class="mute small" id="vdb-sub" style="margin:4px 0 0"></p></div>
+        <button class="x" type="button" id="vdb-close" aria-label="Close">×</button>
+      </div>
+      <div class="pillrow" style="margin-top:14px"><input id="vdb-search" type="search" autocomplete="off" aria-label="Search by name or email" placeholder="Search by name or email"></div>
+      <div class="dtable"><table class="stack" id="vdb-table"></table></div>
+    </div>
+  </dialog>
+</section>
+
 <section id="v-audit" hidden>
   <h2>Vote audit report</h2>
   <p class="mute">Every vote cast, who cast it and when, checked against the live standings.</p>
@@ -555,7 +596,7 @@ const snapDoc=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
 const wrapDoc=r=>({id:r.id,path:r.path,get:async()=>snapDoc(await getDoc(r)),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(cb,er)=>onSnapshot(r,s=>cb(snapDoc(s)),er)});
 const db={doc:p=>wrapDoc(doc(fs,p)),collection:p=>{const c=collection(fs,p);return{doc:id=>wrapDoc(id?doc(c,id):doc(c)),add:d=>addDoc(c,d).then(wrapDoc),onSnapshot:(cb,er)=>onSnapshot(c,s=>cb({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:s.metadata}),er)}}};
 let user=null;const dl=true;
-const VIEWS=['dashboard','vote','nominate','suggest','login','admin','audit'];
+const VIEWS=['dashboard','vote','nominate','suggest','login','admin','vdash','audit'];
 // Staff who can be nominated. Edit this list to add or remove people.
 const STAFF=["Sharon Jacob", "Nnamdi Okeke", "Peter Abojeh", "Maria Cosmas", "Hamidat Abisola Ajibade", "Inedu Abutu", "Patrick Okoh", "Pricilla Emem Wills", "Zainab Wealth", "Jude Sarafa", "Daniel Onirinwa", "Innocent Onyekwelu", "Godwin Asuquo", "Chiedozie Anunobi", "Favour Chima", "Rukkayah Aminu", "Oloruntobi Awofolaju", "Fanen Rahel", "Bukola Ademoluti", "Adimanyi Christy", "Uwabor Ukadike", "Obot Angela", "Ochedomi David Ekele", "Utibeabasi Xavier Etuk", "Enwere Ekeledirichukwu Nelson", "Nkemjika Uwakwe", "Nsikak-Abasi Effiong Okon", "Ephriam Ukonang", "Caleb Gwaza", "Iboro Anderson", "Rosemund Onuoha", "Okon Nsiffiok", "Theresa Akwagiobe", "Catherine Osho", "Daniel Boniface Inichinbia", "Okezie Onyedinachi", "Moses Asiozi", "Sharon Simpa", "Oluwapelumi Aliu", "Bolaji Ogungbemi", "Abraham Mmenyene", "Nneoma Onuoha", "Atim Idongesit Urua", "Temiye Oluseun", "Patrick Essien", "Ezekiel Onuh", "Bashir Malgwi", "Joachim Duile", "Opeoluwa Ola", "Chioma Law-Maduka", "Sekenimdeno Udomisor", "Peter Agada", "Emmanuel Esara"];
 const ECEWS_RE=/^[^@\s]+@([a-z0-9-]+\.)*ecews\.org$/;
@@ -568,10 +609,11 @@ const AWARDS=[{"id": "office-clown", "name": "Office Clown", "desc": "Goes to th
 const now=()=>new Date().toISOString();
 // Sections switched on for now; add 'dashboard','vote','nominate','audit' back to bring them up later.
 const ON=new Set(['vote','nominate','suggest','admin']);
+const dashPath=()=>/\/admin\/dashboard\/?$/.test(location.pathname)||location.hash==='#vote-dashboard';
 const adminPath=()=>/\/admin\/?$/.test(location.pathname)||location.hash==='#admin';
 const suggestPath=()=>/\/suggest\/?$/.test(location.pathname)||location.hash==='#suggest';
 const nominatePath=()=>/\/nominate\/?$/.test(location.pathname)||location.hash==='#nominate';
-const view=()=>{if(adminPath())return S.admin?'admin':'login';if(suggestPath())return'suggest';if(nominatePath())return'nominate';return'vote'};
+const view=()=>{if(dashPath())return S.admin?'vdash':'login';if(adminPath())return S.admin?'admin':'login';if(suggestPath())return'suggest';if(nominatePath())return'nominate';return'vote'};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3400)}
 function banner(m){const b=$('#banner');b.textContent=m;b.hidden=!m}
@@ -605,10 +647,28 @@ function render(){
   $('#hero-sub').textContent=v==='login'?"Organisers only. Sign in to manage the awards and see the results.":v==='vote'?"The stage is set and the envelopes are waiting. Choose one colleague for each award and help crown this year's winners.":v==='suggest'?"The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.":"The categories are set and the stage is ready. Now tell us who deserves the spotlight. Nominate the colleagues who made this year unforgettable.";
   const P=phases();const chips=$('#chips');if(chips)chips.innerHTML=[['suggest','Suggestions'],['nominate','Nominations'],['vote','Voting']].filter(([k])=>ON.has(k)).map(([k,l])=>`<span class="chip ${P[k]?'':'off'}">${l} ${P[k]?'open':'closed'}</span>`).join('');
   S.gated=false;
-  ({login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
+  ({vdash:rVdash,login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
   document.body.classList.toggle('gated',(v==='vote'&&!!S.gated)||v==='login');
 }
 
+function tallyVotes(){const t={};let votes=0,last='';const voters=new Set();
+  for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){const e=S.emails[b.id]||('Guest …'+String(b.id).slice(-4));((t[c]??={})[v.n]??={n:v.n,count:0,voters:[]});t[c][v.n].count++;t[c][v.n].voters.push({e,at:v.at});votes++;voters.add(b.id);if(String(v.at)>last)last=v.at}
+  const rank={};for(const c in t)rank[c]=Object.values(t[c]).sort((a,b)=>b.count-a.count||a.n.localeCompare(b.n));
+  return{rank,votes,voters:voters.size,last}}
+function rVdash(){
+  const T=tallyVotes();
+  $('#vd-updated').textContent=T.last?'Last vote: '+fmt(T.last):'No votes yet';
+  $('#vdb-stats').innerHTML=[[T.votes,'Votes cast'],[T.voters,'Voters'],[AWARDS.length,'Awards'],[AWARDS.filter(a=>T.rank[a.id]?.length).length,'Awards with votes']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#vdb-cards').innerHTML=AWARDS.map((a,i)=>{const r=T.rank[a.id]||[],tot=r.reduce((s,x)=>s+x.count,0);
+    return`<article class="dcard"><header><span class="nn">Award ${i+1}</span><span class="pill">${tot} vote${tot===1?'':'s'}</span></header><h3>${esc(a.name)}</h3>
+    <ol class="dtop">${r.length?r.slice(0,4).map((x,k)=>`<li class="${k===0?'lead':''}"><span class="dpos">${k+1}</span><span class="dname">${esc(x.n)}</span><span class="badge" title="${x.count} vote${x.count===1?'':'s'}">${x.count}</span></li>`).join(''):'<li class="mute small" style="justify-content:center">No votes yet</li>'}</ol>
+    ${r.length?`<button class="link dmore" data-more="${esc(a.id)}">${r.length>4?`See all ${r.length} names and voters`:'See voters'} →</button>`:''}</article>`}).join('');
+  if($('#vdb-dialog').open)renderVdbTable();
+}
+function renderVdbTable(){const a=AWARDS.find(x=>x.id===S.vdbCat);if(!a)return;const r=tallyVotes().rank[a.id]||[],tot=r.reduce((s,x)=>s+x.count,0),q=$('#vdb-search').value.trim().toLowerCase();
+  $('#vdb-num').textContent='Award '+(AWARDS.indexOf(a)+1)+' of '+AWARDS.length;$('#vdb-title').textContent=a.name;$('#vdb-sub').textContent=`${tot} vote${tot===1?'':'s'} for ${r.length} ${r.length===1?'person':'people'}`;
+  const rows=r.map((x,k)=>({...x,k})).filter(x=>!q||x.n.toLowerCase().includes(q)||x.voters.some(v=>v.e.toLowerCase().includes(q)));
+  $('#vdb-table').innerHTML=`<thead><tr><th>#</th><th>Name</th><th class="n">Votes</th><th>Voted by</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.k+1}</td><td><b>${esc(x.n)}</b></td><td class="n"><span class="badge">${x.count}</span></td><td class="emails">${x.voters.sort((p,q2)=>String(p.at).localeCompare(String(q2.at))).map(v=>`<span title="${esc(fmt(v.at))}">${esc(v.e)}</span>`).join('')}</td></tr>`).join('')||'<tr><td colspan="4" class="mute">Nothing matches that search.</td></tr>'}</tbody>`}
 function rLogin(){
   $('#lg-msg').textContent=S.email?`${S.email} doesn't have admin access yet. Add it to the admins list in Firebase (see the README), or sign in with another account.`:'Sign in with the Google account that has admin access.';
   $('#lg-out').hidden=!S.email;
@@ -866,6 +926,11 @@ $('#al-add').addEventListener('click',async()=>{const list=[...new Set($('#al-te
   const ok=await save(()=>Promise.all(good.map(e=>db.doc('allowedEmails/'+e).set({addedBy:S.email||'',at:now()}))));
   $('#al-add').disabled=false;if(ok){$('#al-text').value='';$('#al-result').textContent=`Approved ${good.length} email${good.length===1?'':'s'}.`+(bad.length?` Not valid: ${bad.join(', ')}`:'')}});
 $('#al-list').addEventListener('click',async e=>{const b=e.target.closest('[data-unallow]');if(!b)return;await save(()=>db.doc('allowedEmails/'+b.dataset.unallow).delete(),'Email removed.')});
+$('#vdb-cards').addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;S.vdbCat=b.dataset.more;$('#vdb-search').value='';renderVdbTable();$('#vdb-dialog').showModal()});
+$('#vdb-search').addEventListener('input',renderVdbTable);
+$('#vdb-close').addEventListener('click',()=>$('#vdb-dialog').close());
+$('#vdb-dialog').addEventListener('click',e=>{if(e.target===$('#vdb-dialog'))$('#vdb-dialog').close()});
+$('#vdb-csv').addEventListener('click',()=>$('#a-votes-csv').click());
 $('#au-cat').addEventListener('change',render);$('#au-q').addEventListener('input',render);
 $('#au-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());toast('Audit CSV copied.')}catch(e){toast('Copy was blocked by the browser.')}});
 $('#au-dl').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='vote-audit-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});

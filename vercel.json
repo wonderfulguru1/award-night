@@ -11,6 +11,10 @@
     {
       "source": "/nominate",
       "destination": "/index.html"
+    },
+    {
+      "source": "/admin/dashboard",
+      "destination": "/index.html"
     }
   ],
   "headers": [
