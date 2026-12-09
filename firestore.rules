@@ -80,22 +80,22 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Ballots: one document per voter. Only the voter and admins can read it.
-    // A voter must have saved their email first. Votes are final: an update may add
-    // new categories but can never change or remove a vote already cast.
-    match /ballots/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow create: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.votes is map
-        && exists(/databases/$(database)/documents/voters/$(uid))
-        && allowedEmail(get(/databases/$(database)/documents/voters/$(uid)).data.email);
-      allow update: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.votes is map
-        && request.resource.data.votes.diff(resource.data.votes).removedKeys().size() == 0
-        && request.resource.data.votes.diff(resource.data.votes).changedKeys().size() == 0
-        && allowedEmail(get(/databases/$(database)/documents/voters/$(uid)).data.email);
+    // Ballots: one document per voter EMAIL (ballots/<email>), so a voter sees their votes on any device.
+    // Older ballots stored per browser session (ballots/<uid>) stay readable by that session and admins.
+    // Votes are final: an update may add new categories but never change or remove a vote already cast.
+    match /ballots/{id} {
+      function voterEmail() { return get(/databases/$(database)/documents/voters/$(request.auth.uid)).data.email; }
+      function isOwner() {
+        return signedIn() && exists(/databases/$(database)/documents/voters/$(request.auth.uid)) && voterEmail() == id;
+      }
+      function onlyAddsVotes() {
+        return request.resource.data.votes is map
+          && request.resource.data.votes.diff(resource.data.votes).removedKeys().size() == 0
+          && request.resource.data.votes.diff(resource.data.votes).changedKeys().size() == 0;
+      }
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == id) || isOwner();
+      allow create: if request.resource.data.votes is map && (isAdmin() || (isOwner() && allowedEmail(id)));
+      allow update: if onlyAddsVotes() && (isAdmin() || (isOwner() && allowedEmail(id)));
       allow delete: if false;
     }
   }

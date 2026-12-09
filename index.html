@@ -675,7 +675,20 @@ const catName=id=>AWARDS.find(c=>c.id===id)?.name||S.categories.find(c=>c.id===i
 const nomsIn=id=>S.nominees.filter(n=>n.categoryId===id).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 const phases=()=>Object.assign({suggest:true,nominate:true,vote:true},S.cfg.phases||{});
 const showRes=()=>S.cfg.showResults!==false||S.admin;
-const myBallot=()=>S.myBallot||S.ballots.find(b=>b.id===S.uid);
+// Ballots are stored per email (ballots/<email>). Older ones were stored per browser session (ballots/<uid>).
+const effBallots=()=>{const m={};for(const b of S.ballots){const e=String(b.id).includes('@')?b.id:(S.emails[b.id]||b.id);const t=(m[e]??={id:e,votes:{}});for(const[c,v]of Object.entries(b.votes||{}))if(!t.votes[c]||String(v.at)<String(t.votes[c].at))t.votes[c]=v}return Object.values(m)};
+const myBallot=()=>{const L=S.myBallot,E=S.emailBallot;if(!L&&!E)return null;const ev=E?.votes||{};return{votes:{...(L?.votes||{}),...ev},history:[...(E?.history||[]),...((L?.history||[]).filter(x=>!ev[x.c]))]}};
+let emailUnsub=null;
+function syncEmailBallot(){if(S.subEmail===S.myEmail)return;S.subEmail=S.myEmail;if(emailUnsub){try{emailUnsub()}catch(e){}emailUnsub=null}S.emailBallot=null;S.emailBallotLoaded=false;S.mergeFailed=false;if(!S.myEmail)return;
+  emailUnsub=db.doc('ballots/'+S.myEmail).onSnapshot(d=>{S.emailBallot=d.exists?{id:d.id,...d.data()}:null;S.emailBallotLoaded=true;maybeMergeLegacy();render()},e=>{console.error(e);S.emailBallotLoaded=true;render()})}
+function maybeMergeLegacy(){if(S.merging||S.mergeFailed||!S.emailBallotLoaded||!S.myEmail)return;const L=S.myBallot?.votes||{},E=S.emailBallot?.votes||{};if(!Object.keys(L).some(c=>!E[c]))return;
+  S.merging=true;const mb=myBallot();db.doc('ballots/'+S.myEmail).set({votes:mb.votes,history:mb.history,updated:now()}).catch(e=>{console.error(e);S.mergeFailed=true}).finally(()=>{S.merging=false})}
+function migrateAll(){if(S.migrated||!S.admin||!S.ballotsLoaded||!S.votersLoaded)return;S.migrated=true;const byE={};
+  for(const b of S.ballots){if(String(b.id).includes('@'))continue;const e=S.emails[b.id];if(!e)continue;const g=(byE[e]??={});for(const[c,v]of Object.entries(b.votes||{}))if(!g[c]||String(v.at)<String(g[c].at))g[c]=v}
+  (async()=>{let n=0;for(const[e,legacy]of Object.entries(byE)){const cv=S.ballots.find(b=>b.id===e)?.votes||{};if(Object.keys(legacy).every(c=>cv[c]))continue;
+    const votes={...legacy,...cv},history=Object.entries(votes).map(([c,v])=>({c,n:v.n,at:v.at})).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+    try{await db.doc('ballots/'+e).set({votes,history,updated:now()});n++}catch(err){console.error(err)}}
+    if(n)toast(`Linked earlier votes to their email for ${n} voter${n===1?'':'s'}.`)})()}
 const noteOf=s=>S.notes[s.id]||s.note||'';
 const who=id=>id===S.uid?'You':(S.emails[id]||S.names[id]?.name||'Guest …'+String(id||'').slice(-4));
 function tally(){const t={};for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){t[c]??={};t[c][v.n]=(t[c][v.n]||0)+1}return t}
@@ -690,6 +703,7 @@ function render(){
   $('#hero').hidden=!['vote','nominate','suggest','login'].includes(v);
   $('#hero-sub').textContent=v==='login'?"Organisers only. Sign in to manage the awards and see the results.":v==='vote'?"The stage is set and the envelopes are waiting. Choose one colleague for each award and help crown this year's winners.":v==='suggest'?"The trophies are polished and the stage is set. All that's missing is your idea. Suggest a category worth celebrating this year.":"The categories are set and the stage is ready. Now tell us who deserves the spotlight. Nominate the colleagues who made this year unforgettable.";
   const P=phases();const chips=$('#chips');if(chips)chips.innerHTML=[['suggest','Suggestions'],['nominate','Nominations'],['vote','Voting']].filter(([k])=>ON.has(k)).map(([k,l])=>`<span class="chip ${P[k]?'':'off'}">${l} ${P[k]?'open':'closed'}</span>`).join('');
+  syncEmailBallot();
   S.gated=false;
   ({vdash:rVdash,login:rLogin,dashboard:rDash,vote:rVote,nominate:rNom,suggest:rSug,admin:rAdmin,audit:rAudit})[v]();
   $('#a-who').textContent=S.email||'';
@@ -700,7 +714,7 @@ function render(){
 }
 
 function tallyVotes(){const t={};let votes=0,last='';const voters=new Set();
-  for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){const e=S.emails[b.id]||('Guest …'+String(b.id).slice(-4));((t[c]??={})[v.n]??={n:v.n,count:0,voters:[]});t[c][v.n].count++;t[c][v.n].voters.push({e,at:v.at});votes++;voters.add(b.id);if(String(v.at)>last)last=v.at}
+  for(const b of effBallots())for(const[c,v]of Object.entries(b.votes||{})){const e=String(b.id).includes('@')?b.id:('Guest …'+String(b.id).slice(-4));((t[c]??={})[v.n]??={n:v.n,count:0,voters:[]});t[c][v.n].count++;t[c][v.n].voters.push({e,at:v.at});votes++;voters.add(b.id);if(String(v.at)>last)last=v.at}
   const rank={};for(const c in t)rank[c]=Object.values(t[c]).sort((a,b)=>b.count-a.count||a.n.localeCompare(b.n));
   return{rank,votes,voters:voters.size,last}}
 function rVdash(){
@@ -739,7 +753,8 @@ function rDash(){
 function rVote(){
   const open=phases().vote||S.admin,mine=myBallot()?.votes||{},done=AWARDS.filter(a=>mine[a.id]).length,ready=!!S.myEmail;
   const gate=S.authReady&&(!ready||!!S.editEmail);S.gated=gate;
-  $('#vt-loading').hidden=!!S.authReady;$('#vt-gate').hidden=!gate;$('#vt-main').hidden=!S.authReady||gate;
+  const loading=!S.authReady||(!gate&&!S.emailBallotLoaded);
+  $('#vt-loading').hidden=!loading;$('#vt-gate').hidden=!gate;$('#vt-main').hidden=loading||gate;
   $('#vt-cancel-wrap').hidden=!(ready&&S.editEmail);
   if(gate){if(document.activeElement!==$('#vt-email')&&!$('#vt-email').value)$('#vt-email').value=S.myEmail||'';return}
   $('#vt-closed').hidden=open;
@@ -797,8 +812,8 @@ function groups(){const items=S.suggestions.filter(s=>s.status==='open').sort((a
 
 function rAdmin(){
   $('#al-list').innerHTML=(S.allowed||[]).map(a=>`<li><span>${esc(a.id)}</span><button class="link" data-unallow="${esc(a.id)}">Remove</button></li>`).join('')||'<li class="mute small">No external emails approved yet.</li>';
-  {const t={};let votes=0;const voters=S.ballots.filter(b=>Object.keys(b.votes||{}).length);
-   for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{})){(t[c]??={})[v.n]=(t[c][v.n]||0)+1;votes++}
+  {const t={};let votes=0;const EB=effBallots(),voters=EB.filter(b=>Object.keys(b.votes||{}).length);
+   for(const b of EB)for(const[c,v]of Object.entries(b.votes||{})){(t[c]??={})[v.n]=(t[c][v.n]||0)+1;votes++}
    $('#a-votes-sum').textContent=`${votes} votes from ${voters.length} voter${voters.length===1?'':'s'}.`;
    $('#a-results').innerHTML=AWARDS.map(a=>{const ct=Object.entries(t[a.id]||{}).sort((x,y)=>y[1]-x[1]),tot=ct.reduce((s,x)=>s+x[1],0),max=ct[0]?.[1]||0;
      return`<div class="card"><header><h3 style="font-size:18px">${esc(a.name)}</h3><span class="pill">${tot} vote${tot===1?'':'s'}</span></header>${ct.length?ct.slice(0,8).map(([n,c])=>`<div class="bar ${c===max?'lead':''}"><div class="bl"><span>${esc(n)}</span><b>${c} · ${Math.round(c/tot*100)}%</b></div><div class="track"><i style="width:${Math.round(c/tot*100)}%"></i></div></div>`).join('')+(ct.length>8?`<p class="small mute">+${ct.length-8} more</p>`:''):'<p class="mute small">No votes yet.</p>'}</div>`}).join('')}
@@ -860,7 +875,8 @@ $('#vd-form').addEventListener('submit',async e=>{e.preventDefault();const c=S.v
   if(S.busy||!c||!n||!STAFF.includes(n))return;if(mb?.votes?.[c]){vdlg.close();return}
   if(!(phases().vote||S.admin)){toast('Voting is closed.');return}
   S.busy=true;const btn=$('#vd-cast');btn.disabled=true;btn.textContent='Saving…';const at=now();
-  try{await db.doc('ballots/'+S.uid).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at});vdlg.close();toast(`Vote cast for ${n}. Thank you!`)}
+  if(!S.myEmail){S.busy=false;toast('Please enter your email first.');return}
+  try{await db.doc('ballots/'+S.myEmail).set({votes:{...(mb?.votes||{}),[c]:{n,at}},history:[...(mb?.history||[]),{c,n,at}],updated:at});vdlg.close();toast(`Vote cast for ${n}. Thank you!`)}
   catch(err){console.error(err);toast(err&&err.code==='permission-denied'?'Your vote could not be saved. Please ask the organisers to publish the latest database rules.':'Could not save your vote. Please check your connection and try again.');renderVd()}
   S.busy=false;render()});
 document.addEventListener('click',e=>{const b=e.target.closest('#vt-change-email,#vt-cancel-email,#vt-logout');if(!b)return;
@@ -963,7 +979,7 @@ $('#a-noms-csv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').repl
   const out=[['Category','Nominee','Reason','Nominator email','Time (ISO)'].map(q).join(','),...rows.flatMap(n=>nomNames(n).map(nm=>[catName(n.categoryId)||n.categoryId,nm,n.reason,S.emails[n.by]||'',n.at].map(q).join(',')))].join('\n');
   const u=URL.createObjectURL(new Blob([out],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='nominations-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
 $('#a-votes-csv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[];
-  for(const b of S.ballots)for(const[c,v]of Object.entries(b.votes||{}))rows.push([catName(c)||c,v.n,S.emails[b.id]||'',v.at]);
+  for(const b of effBallots())for(const[c,v]of Object.entries(b.votes||{}))rows.push([catName(c)||c,v.n,String(b.id).includes('@')?b.id:'',v.at]);
   rows.sort((x,y)=>AWARDS.findIndex(a=>a.name===x[0])-AWARDS.findIndex(a=>a.name===y[0])||String(x[1]).localeCompare(String(y[1])));
   const out=[['Category','Voted for','Voter email','Time (ISO)'].map(q).join(','),...rows.map(r=>r.map(q).join(','))].join('\n');
   const u=URL.createObjectURL(new Blob([out],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='votes-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
@@ -988,7 +1004,7 @@ render();
 let started=false,notesOn=false;
 function start(){if(started)return;started=true;
   const tm=setTimeout(()=>{if(!S.ready)banner('Still connecting… the data may not be reachable yet.')},10000);
-  db.doc('ballots/'+S.uid).onSnapshot(d=>{S.myBallot=d.exists?{id:d.id,...d.data()}:null;render()},e=>console.error(e));
+  db.doc('ballots/'+S.uid).onSnapshot(d=>{S.myBallot=d.exists?{id:d.id,...d.data()}:null;maybeMergeLegacy();render()},e=>console.error(e));
   for(const name of['suggestions','categories','nominations','nominees'])
     db.collection(name).onSnapshot(s=>{S[name]=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;clearTimeout(tm);banner('');render()},e=>{console.error(e);clearTimeout(tm);banner('Could not load the data. Check that Firestore is set up and the rules are published (see the README).')});
   db.doc('config/settings').onSnapshot(d=>{S.cfg=d.exists?d.data():{};render()},e=>console.error(e));
@@ -996,9 +1012,9 @@ function start(){if(started)return;started=true;
 let allowOn=false;
 function startAllowed(){if(allowOn||!S.admin)return;allowOn=true;db.collection('allowedEmails').onSnapshot(s=>{S.allowed=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.id.localeCompare(b.id));render()},e=>{console.error(e);allowOn=false})}
 let ballotsOn=false;
-function startBallots(){if(ballotsOn||!S.admin)return;ballotsOn=true;db.collection('ballots').onSnapshot(s=>{S.ballots=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{console.error(e);ballotsOn=false})}
+function startBallots(){if(ballotsOn||!S.admin)return;ballotsOn=true;db.collection('ballots').onSnapshot(s=>{S.ballots=s.docs.map(d=>({id:d.id,...d.data()}));S.ballotsLoaded=true;migrateAll();render()},e=>{console.error(e);ballotsOn=false})}
 let votersOn=false;
-function startVoters(){if(votersOn||!S.admin)return;votersOn=true;db.collection('voters').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data().email||''});S.emails=m;render()},e=>{console.error(e);votersOn=false})}
+function startVoters(){if(votersOn||!S.admin)return;votersOn=true;db.collection('voters').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data().email||''});S.emails=m;S.votersLoaded=true;migrateAll();render()},e=>{console.error(e);votersOn=false})}
 function startNotes(){if(notesOn||!S.admin)return;notesOn=true;db.collection('notes').onSnapshot(s=>{const m={};s.docs.forEach(d=>Object.assign(m,d.data()));S.notes=m;render()},e=>{console.error(e);notesOn=false})}
 onAuthStateChanged(auth,async u=>{
   if(!u){try{await signInAnonymously(auth)}catch(e){console.error(e);banner({'auth/operation-not-allowed':'Could not connect: Anonymous sign-in is turned off. In Firebase → Authentication → Sign-in method, enable Anonymous.','auth/configuration-not-found':'Could not connect: Firebase Authentication is not set up. In Firebase → Authentication, click Get started, then enable Anonymous.','auth/admin-restricted-operation':'Could not connect: Anonymous sign-in is turned off. In Firebase → Authentication → Sign-in method, enable Anonymous.','auth/network-request-failed':'Could not connect: network error. Check your connection and reload.'}[e.code]||('Could not connect to Firebase ('+(e.code||e.message||'unknown error')+'). See the README.'))}return}
