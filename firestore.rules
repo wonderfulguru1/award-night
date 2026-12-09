@@ -8,7 +8,7 @@ service cloud.firestore {
     function allowedEmail(e) {
       return e is string
         && (e.matches('^[^@\\s]+@([a-z0-9-]+\\.)*ecews\\.org$')
-            || e in ["priscillawillz2002@gmail.com", "ppessien2470@gmail.com", "atimurua@gmail.com", "tobefavor5@gmail.com", "jacobsharon1994@gmail.com", "xavieretuk9@gmail.com", "aminurukayyabakabe67@gmail.com", "akwagiobetessie@gmail.com", "zainy20191@gmail.com"]
+            || e in ["priscillawillz2002@gmail.com", "ppessien2470@gmail.com", "atimurua@gmail.com", "tobefavor5@gmail.com", "jacobsharon1994@gmail.com", "xavieretuk9@gmail.com", "aminurukayyabakabe67@gmail.com", "akwagiobetessie@gmail.com", "zainy20191@gmail.com", "bmalgwi@fhi360.org"]
             || exists(/databases/$(database)/documents/allowedEmails/$(e)));
     }
     function isAdmin() {
